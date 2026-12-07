@@ -67,7 +67,7 @@ def fixture(n,rows,tokens,device,seed):
 
 
 @torch.no_grad()
-def run_case(n,rows,tokens,device,rounds,repeats,cfg):
+def run_case(n,rows,tokens,device,rounds,repeats,cfg,include_fused=False):
     x,target,s,t0=fixture(n,rows,tokens,device,19+n)
     sync(device);start=time.perf_counter();pg=build_pair_graph(x,cfg);sync(device)
     graph_s=time.perf_counter()-start
@@ -78,38 +78,49 @@ def run_case(n,rows,tokens,device,rounds,repeats,cfg):
     b,be,bg,*_=accepted_move(t0,s,x,e0,e0@x/len(x),pg,edge_tile=cfg.edge_tile)
     assert torch.allclose(ae.square().mean(1),be.square().mean(1),rtol=3e-5,atol=3e-5), "one-step parity"
     assert torch.allclose(bg,be@x/len(x),rtol=3e-4,atol=3e-5), "incremental g parity"
-    def run(opt):
+    if include_fused:
+        c,ce,cg,*_=accepted_move(t0,s,x,e0,e0@x/len(x),pg,score_backend="cuda_fused")
+        assert torch.allclose(be.square().mean(1),ce.square().mean(1),rtol=3e-5,atol=3e-5), "fused one-step parity"
+    def run(arm):
+        opt=arm!="recompute9"
         t=t0.clone();e=e0.clone()
         g=e@x/len(x) if opt else None
         for j in range(rounds):
             if opt:
-                t,e,g,*_=accepted_move(t,s,x,e,g,pg,edge_tile=cfg.edge_tile)
+                t,e,g,*_=accepted_move(t,s,x,e,g,pg,edge_tile=cfg.edge_tile,
+                    score_backend="cuda_fused" if arm=="fused4" else "torch")
                 if (j+1)%cfg.refresh==0:
                     e=(t*s-target)@x.T;g=e@x/len(x)
             else:
                 t,e=baseline(t,s,x,e,pg,cfg.edge_tile)
         return t,e
-    for opt in (False,True):run(opt)
+    arms=["recompute9","cached4"]+["fused4"]*int(include_fused)
+    for arm in arms:run(arm)
     sync(device)
     result={"width":n,"rows":rows,"tokens":tokens,"edges":len(pg.i),
             "gram_bytes":pg.H.numel()*pg.H.element_size(),"graph_seconds":graph_s,
             "rounds":rounds,"initial_mse":float(e0.square().mean()),"arms":{}}
-    for opt in (False,True):
+    for arm in arms:
         ts=[];mem=[]
         for _ in range(repeats):
             sync(device)
             if device.type=="cuda":
                 torch.cuda.reset_peak_memory_stats(device);base=torch.cuda.memory_allocated(device)
-            start=time.perf_counter();t,e=run(opt);sync(device)
+            start=time.perf_counter();t,e=run(arm);sync(device)
             ts.append(time.perf_counter()-start)
             if device.type=="cuda":mem.append(torch.cuda.max_memory_allocated(device)-base)
         exact=((t*s-target)@x.T).square().mean()
         assert float(exact)<=result["initial_mse"]+1e-6
-        result["arms"]["cached4" if opt else "recompute9"]={"seconds":statistics.median(ts),
+        result["arms"][arm]={"seconds":statistics.median(ts),
             "times":ts,"peak_incremental_bytes":max(mem) if mem else None,"final_mse":float(exact)}
     aa,bb=result["arms"]["recompute9"],result["arms"]["cached4"]
     result["speedup"]=aa["seconds"]/bb["seconds"]
     result["final_mse_relative_delta"]=(bb["final_mse"]-aa["final_mse"])/aa["final_mse"]
+    if include_fused:
+        cc=result["arms"]["fused4"]
+        result["fused_speedup"]=aa["seconds"]/cc["seconds"]
+        result["fused_mse_relative_delta"]=(cc["final_mse"]-aa["final_mse"])/aa["final_mse"]
+        assert abs(result["fused_mse_relative_delta"])<1e-4, "fused trajectory objective mismatch"
     return result
 
 
@@ -124,6 +135,7 @@ def main():
     p.add_argument("--edge-tile",type=int,default=2048)
     p.add_argument("--neighbors",type=int,default=8)
     p.add_argument("--require-t4",action="store_true")
+    p.add_argument("--include-fused",action="store_true")
     p.add_argument("--output",required=True)
     a=p.parse_args()
     dev=torch.device(a.device)
@@ -142,7 +154,7 @@ def main():
     out=Path(a.output)
     if out.exists():raise FileExistsError(out)
     for n in map(int,a.widths.split(",")):
-        v=run_case(n,a.rows,a.tokens,dev,a.rounds,a.repeats,cfg)
+        v=run_case(n,a.rows,a.tokens,dev,a.rounds,a.repeats,cfg,a.include_fused)
         result["cases"].append(v)
         print(json.dumps(v),flush=True)
         tmp=out.with_suffix(".tmp")
