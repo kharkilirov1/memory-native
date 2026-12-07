@@ -2,7 +2,9 @@
 
 [Memory Native](../README.md) / Documentation
 
-Start with a working example, then choose the guide for your task.
+Start with [**Research navigation**](START_HERE.md) for the branch map, current decisions,
+and evidence boundaries. For donor recovery, read the [next controlled experiment](TERNARY_RECOVERY_NEXT.md).
+For installation, start with a working example, then choose the guide for your task.
 
 ## Learn
 
