@@ -1,0 +1,131 @@
+{
+  "runner_commit": "b4c8ca428d7255bd2cee8c7e134b972764f7e663",
+  "kernel": "https://www.kaggle.com/code/lirovkharki/mn-ternary-v2-cached-pair-t4-gate",
+  "version": 1,
+  "tests": "10 passed including CUDA",
+  "result": {
+    "device": "Tesla T4",
+    "cc": [
+      7,
+      5
+    ],
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0",
+    "args": {
+      "device": "cuda:0",
+      "widths": "896,2048,4864",
+      "rows": 64,
+      "tokens": 512,
+      "rounds": 8,
+      "repeats": 3,
+      "edge_tile": 2048,
+      "neighbors": 8,
+      "require_t4": true,
+      "output": "/kaggle/working/t4_pair_gate.json"
+    },
+    "cases": [
+      {
+        "width": 896,
+        "rows": 64,
+        "tokens": 512,
+        "edges": 4532,
+        "gram_bytes": 3211264,
+        "graph_seconds": 0.008171169000007694,
+        "rounds": 8,
+        "initial_mse": 2.644709587097168,
+        "arms": {
+          "recompute9": {
+            "seconds": 0.018882757000000083,
+            "times": [
+              0.018882757000000083,
+              0.020747134999993477,
+              0.018741097000003037
+            ],
+            "peak_incremental_bytes": 21240832,
+            "final_mse": 1.5350611209869385
+          },
+          "cached4": {
+            "seconds": 0.0213930849999997,
+            "times": [
+              0.021820052000009582,
+              0.0213930849999997,
+              0.020988943999981302
+            ],
+            "peak_incremental_bytes": 13575680,
+            "final_mse": 1.5350611209869385
+          }
+        },
+        "speedup": 0.8826570361404327,
+        "final_mse_relative_delta": 0
+      },
+      {
+        "width": 2048,
+        "rows": 64,
+        "tokens": 512,
+        "edges": 10295,
+        "gram_bytes": 16777216,
+        "graph_seconds": 0.007457614000003332,
+        "rounds": 8,
+        "initial_mse": 6.176865577697754,
+        "arms": {
+          "recompute9": {
+            "seconds": 0.028271926999991592,
+            "times": [
+              0.028836150999978827,
+              0.02823167399998283,
+              0.028271926999991592
+            ],
+            "peak_incremental_bytes": 24255488,
+            "final_mse": 4.244239807128906
+          },
+          "cached4": {
+            "seconds": 0.030614066000026696,
+            "times": [
+              0.03060818000000154,
+              0.03133270200001448,
+              0.030614066000026696
+            ],
+            "peak_incremental_bytes": 14820864,
+            "final_mse": 4.244239807128906
+          }
+        },
+        "speedup": 0.9234946772495669,
+        "final_mse_relative_delta": 0
+      },
+      {
+        "width": 4864,
+        "rows": 64,
+        "tokens": 512,
+        "edges": 24482,
+        "gram_bytes": 94633984,
+        "graph_seconds": 0.019076215000012553,
+        "rounds": 8,
+        "initial_mse": 14.634389877319336,
+        "arms": {
+          "recompute9": {
+            "seconds": 0.056086149999998725,
+            "times": [
+              0.04774075099999209,
+              0.06226737600002252,
+              0.056086149999998725
+            ],
+            "peak_incremental_bytes": 30022656,
+            "final_mse": 11.248966217041016
+          },
+          "cached4": {
+            "seconds": 0.054208578999976,
+            "times": [
+              0.05300913700000365,
+              0.054208578999976,
+              0.07653080299999715
+            ],
+            "peak_incremental_bytes": 22423040,
+            "final_mse": 11.248966217041016
+          }
+        },
+        "speedup": 1.0346360490287627,
+        "final_mse_relative_delta": 0
+      }
+    ]
+  }
+}
