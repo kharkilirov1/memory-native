@@ -107,3 +107,32 @@ def test_budget_refuses_before_dense_gram():
 def test_nonfinite_activation_rejected():
     with pytest.raises(ValueError,match="nonfinite"):
         build_pair_graph(torch.tensor([[0.,float("nan")]]),PairSearchConfig())
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(),reason="CUDA unavailable")
+def test_fused_cuda_matches_reference_with_frozen_and_empty_moves():
+    from memory_native.ternary_v2_pair_cuda import fused_select_moves
+    import importlib.util
+    if importlib.util.find_spec("cupy") is None:
+        pytest.skip("CuPy unavailable")
+    gen=torch.Generator().manual_seed(39)
+    x=torch.randn(53,513,generator=gen).cuda()
+    t=torch.randint(-1,2,(11,513),generator=gen).float().cuda()
+    s=torch.rand(11,513,generator=gen).cuda()+.1
+    w=torch.randn(11,513,generator=gen).cuda()
+    pg=build_pair_graph(x,PairSearchConfig(neighbors=8))
+    mask=torch.rand(11,513,generator=gen).cuda()<.2
+    mask[0]=True
+    e=(t*s-w)@x.T;g=e@x/len(x)
+    for _ in range(6):
+        p,q,dp,dq,b=fused_select_moves(t,s,g,pg,frozen=mask)
+        p0,q0,dp0,dq0,b0=select_moves(t,s,g,pg,edge_tile=257,frozen=mask)
+        assert torch.allclose(b,b0,rtol=3e-5,atol=3e-6)
+        assert float(b[0])==0.
+        ta,ea,ga,*_=accepted_move(t,s,x,e,g,pg,edge_tile=257,frozen=mask)
+        tb,eb,gb,*_=accepted_move(t,s,x,e,g,pg,frozen=mask,score_backend="cuda_fused")
+        assert torch.allclose(ea.square().mean(1),eb.square().mean(1),rtol=3e-5,atol=3e-6)
+        assert torch.equal(t[mask],tb[mask])
+        actual=(tb*s-w)@x.T
+        assert torch.allclose(eb,actual,atol=4e-5,rtol=4e-5)
+        t,e,g=tb,eb,gb
