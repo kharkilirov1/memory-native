@@ -192,6 +192,7 @@ def main():
     p.add_argument("--model-dtype",choices=("fp32","fp16"),default="fp32")
     p.add_argument("--all-linears",action="store_true")
     p.add_argument("--edge-tile",type=int,default=2048)
+    p.add_argument("--score-backend",choices=("torch","cuda_fused"),default="torch")
     p.add_argument("--gram-budget-mib",type=int,default=512)
     p.add_argument("--salient-first",type=float,default=0.)
     p.add_argument("--scale-dtype",choices=("fp32","fp16"),default="fp32")
@@ -202,13 +203,16 @@ def main():
     if not 0<=a.salient_first<1:raise ValueError("invalid salient fraction")
     if a.backend=="reference" and (device.type!="cpu" or a.salient_first!=0):
         raise ValueError("reference path is CPU-only and has no salient overrides")
+    if a.score_backend=="cuda_fused" and (a.backend!="cached" or device.type!="cuda"):
+        raise ValueError("cuda_fused requires --backend cached and a CUDA device")
     torch.set_float32_matmul_precision("highest")
     if device.type=="cuda":
         if not torch.cuda.is_available():raise RuntimeError("CUDA unavailable")
         torch.cuda.set_device(device);torch.backends.cuda.matmul.allow_tf32=False
         torch.cuda.reset_peak_memory_stats(device)
     cfg=PairSearchConfig(neighbors=a.neighbors,rounds=a.rounds,row_tile=a.row_tile,
-                         edge_tile=a.edge_tile,gram_budget_mib=a.gram_budget_mib)
+                         edge_tile=a.edge_tile,gram_budget_mib=a.gram_budget_mib,
+                         score_backend=a.score_backend)
     out=Path(a.output)
     if out.exists():raise FileExistsError(out)
     st=time.perf_counter()
