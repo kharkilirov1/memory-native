@@ -6,7 +6,7 @@ Qwen4 quality or a fused inference backend.
 
 ## Current experimental evidence
 
-See [the 2026-12-07 matched momentum and exact discrete gates](../research/results/TERNARY_V2_GATES_2026_12_07.md). The eight-case synthetic gate did not establish a momentum recovery advantage; exact discrete local search improved mean held-out MSE by 3.35–3.97% at unchanged deployment bytes. These are small-matrix results, not Qwen4 or language-model quality measurements. The next experiment is restricted correlated-coordinate search on real activation shards.
+See [the 2026-12-07 matched momentum and exact discrete gates](../research/results/TERNARY_V2_GATES_2026_12_07.md). The eight-case synthetic gate did not establish a momentum recovery advantage; exact discrete local search improved mean held-out MSE by 3.35–3.97% at unchanged deployment bytes. These are small-matrix results, not Qwen4 or language-model quality measurements. The subsequent [sparse pair and safe screening report](../research/results/TERNARY_V2_SPARSE_PAIR_2026_12_07.md) records a 33x search speedup at width 512 with 1.81% of pairs and 93.1% of the full reference's local test-MSE gain (two synthetic seeds). Exact omitted-pair screening agreed with exhaustive search but is slower in its current CPU implementation. The next gate is vectorized screening and authentic BF16 donor weights with independent activation shards.
 
 ## Implementation
 
