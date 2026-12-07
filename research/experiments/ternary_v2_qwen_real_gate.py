@@ -1,10 +1,10 @@
-"""Real Qwen2.5 donor partial-projection PTQ gate.
+"""Matched real Qwen2.5 donor PTQ gate (CPU reference or cached CUDA search).
 
-Uses disjoint calibration/search/selection/test token windows from a local
-uint32 corpus prepared for the Qwen2.5 tokenizer family. Replaces only
-explicitly named projections; remaining weights and biases are identical
-in every arm. No whole-model ternary quality claim. CPU FP32 execution of
-original donor weights; no training. A bounded pilot, not a production solver.
+Uses disjoint calibration/search/selection/test token windows. By default
+replaces only explicitly named projections. --all-linears replaces every
+decoder linear; embeddings, norms and lm_head are still original.
+Teacher activation collection is offloaded to host memory. No training.
+FP16 CUDA inference is optional on SM75/T4; solver/search math stays FP32.
 """
 from __future__ import annotations
 import argparse
@@ -21,6 +21,7 @@ from transformers import AutoModelForCausalLM
 from memory_native.donor.ptq import solve_group_state
 from memory_native.ternary_v2 import TernaryV2Config, PackedTernaryLinear, from_solver_state, unpack_ternary
 from memory_native.ternary_v2_recovery import gram
+from memory_native.ternary_v2_pair_search import PairSearchConfig, search_packed
 from ternary_v2_sparse_pair_gate import graph, choose
 
 DOMAINS=("en","ru","code","math")
@@ -48,6 +49,8 @@ def proc_peak():
     return int(m.PeakWorkingSetSize)
 
 def batches(root,seq,per_domain,vocab):
+    if seq<2 or per_domain<1 or seq*per_domain>8192:
+        raise ValueError("calibration/search/selection windows must be nonempty and disjoint")
     out={k:[] for k in ("calib","search","select","test")}
     meta=[]
     for domain in DOMAINS:
@@ -71,7 +74,9 @@ def batches(root,seq,per_domain,vocab):
 @torch.no_grad()
 def evaluate(model,items):
     accum={}
+    device=next(model.parameters()).device
     for name,ids in items:
+        ids=ids.to(device)
         z=model(input_ids=ids,use_cache=False).logits
         y=ids[:,1:].reshape(-1)
         loss=float(F.cross_entropy(z[:,:-1].float().reshape(-1,z.shape[-1]),y,reduction="sum"))
@@ -84,17 +89,31 @@ def evaluate(model,items):
 @torch.no_grad()
 def collect(model,paths,stages):
     result={};current={};hooks=[]
+    device=next(model.parameters()).device
+    # Q/K/V share inputs, as do gate/up in Qwen2.5. Keep one copy of each
+    # shared group. Other model architectures are not assumed to share them.
+    owners={}
     for path in paths:
+        parent,_,leaf=path.rpartition(".")
+        family=("qkv" if leaf in ("q_proj","k_proj","v_proj") else
+                "gate_up" if leaf in ("gate_proj","up_proj") else leaf)
+        key=(parent,family)
+        owners[path]=key
+    representative={}
+    for path,key in owners.items():
+        if key in representative:continue
+        representative[key]=path
         def tap(mod,args,name=path):
-            current[name].append(args[0].detach().reshape(-1,mod.in_features).float().clone())
+            current[name].append(args[0].detach().reshape(-1,mod.in_features).to("cpu",copy=True))
         hooks.append(model.get_submodule(path).register_forward_pre_hook(tap))
     try:
         # Skip language-model head during activation extraction.
         for stage,items in stages.items():
-            current={p:[] for p in paths}
+            current={p:[] for p in representative.values()}
             for _,ids in items:
-                model.model(input_ids=ids,use_cache=False)
-            result[stage]={p:torch.cat(current[p],dim=0) for p in paths}
+                model.model(input_ids=ids.to(device),use_cache=False)
+            packed={p:torch.cat(current[p],dim=0) for p in current}
+            result[stage]={p:packed[representative[key]] for p,key in owners.items()}
             log(f"collected {stage}: {sum(ids.numel() for _,ids in items)} tokens")
     finally:
         for h in hooks:h.remove()
@@ -139,7 +158,16 @@ def improve(w,x,sel,warm,k,rounds,row_tile):
 
 @torch.no_grad()
 def local_mse(w,dep,x):
-    return float((x.double()@(dep.visible_weight().double()-w.double()).T).square().mean())
+    # Keep FP64 diagnostics on CPU; SM75's slow FP64 units are not used
+    # for the search or evaluation. Tile output rows for wide FFN matrices.
+    x=x.to(device="cpu",dtype=torch.float64)
+    q=dep.visible_weight().to("cpu")
+    w=w.detach().to("cpu")
+    total=0.
+    for lo in range(0,w.shape[0],256):
+        err=x@(q[lo:lo+256].double()-w[lo:lo+256].double()).T
+        total+=float(err.square().sum())
+    return total/(len(x)*w.shape[0])
 
 def set_module(model,path,m):
     p,_,name=path.rpartition(".")
@@ -159,16 +187,42 @@ def main():
     p.add_argument("--layers",default="0,11,23");p.add_argument("--projections",default="v_proj")
     p.add_argument("--group",type=int,default=128);p.add_argument("--neighbors",type=int,default=8)
     p.add_argument("--rounds",type=int,default=6);p.add_argument("--row-tile",type=int,default=16)
+    p.add_argument("--device",default="cpu")
+    p.add_argument("--backend",choices=("reference","cached"),default="reference")
+    p.add_argument("--model-dtype",choices=("fp32","fp16"),default="fp32")
+    p.add_argument("--all-linears",action="store_true")
+    p.add_argument("--edge-tile",type=int,default=2048)
+    p.add_argument("--gram-budget-mib",type=int,default=512)
+    p.add_argument("--salient-first",type=float,default=0.)
+    p.add_argument("--scale-dtype",choices=("fp32","fp16"),default="fp32")
     a=p.parse_args(); torch.set_num_threads(a.threads);torch.set_num_interop_threads(1)
+    device=torch.device(a.device)
+    dtype=torch.float32 if a.model_dtype=="fp32" else torch.float16
+    scale_dtype=torch.float32 if a.scale_dtype=="fp32" else torch.float16
+    if not 0<=a.salient_first<1:raise ValueError("invalid salient fraction")
+    if a.backend=="reference" and (device.type!="cpu" or a.salient_first!=0):
+        raise ValueError("reference path is CPU-only and has no salient overrides")
+    torch.set_float32_matmul_precision("highest")
+    if device.type=="cuda":
+        if not torch.cuda.is_available():raise RuntimeError("CUDA unavailable")
+        torch.cuda.set_device(device);torch.backends.cuda.matmul.allow_tf32=False
+        torch.cuda.reset_peak_memory_stats(device)
+    cfg=PairSearchConfig(neighbors=a.neighbors,rounds=a.rounds,row_tile=a.row_tile,
+                         edge_tile=a.edge_tile,gram_budget_mib=a.gram_budget_mib)
     out=Path(a.output)
     if out.exists():raise FileExistsError(out)
     st=time.perf_counter()
-    log("loading real donor (FP32 compute, original weight values)")
+    log(f"loading real donor ({a.model_dtype} compute on {device})")
     model=AutoModelForCausalLM.from_pretrained(a.model,local_files_only=True,
-             dtype=torch.float32,attn_implementation="eager").eval()
-    paths=[f"model.layers.{i}.self_attn.{q}" for i in map(int,a.layers.split(",")) for q in a.projections.split(",")]
+             torch_dtype=dtype,attn_implementation="eager").to(device).eval()
+    if model.config.model_type!="qwen2":raise ValueError("this runner's shared activation assumption is Qwen2-specific")
+    paths=([p for p,m in model.named_modules() if p.startswith("model.layers.") and isinstance(m,torch.nn.Linear)]
+           if a.all_linears else
+           [f"model.layers.{i}.self_attn.{q}" for i in map(int,a.layers.split(",")) for q in a.projections.split(",")])
+    if not paths:raise ValueError("no target linears")
     items,meta=batches(Path(a.corpus),a.seq,a.per_domain,model.config.vocab_size)
-    result={"status":"running","scope":"partial_projection_ptq","args":vars(a),
+    result={"status":"running","scope":"all_decoder_linears_ptq" if a.all_linears else "partial_projection_ptq","args":vars(a),
+            "device_name":torch.cuda.get_device_name(device) if device.type=="cuda" else "CPU",
             "torch":torch.__version__,"model_type":model.config.model_type,
             "model_config": {"hidden_size":model.config.hidden_size,"num_hidden_layers":model.config.num_hidden_layers,
                              "vocab_size":model.config.vocab_size},
@@ -184,27 +238,41 @@ def main():
         w=lin.weight.detach().float()
         log(f"solving {path} {tuple(w.shape)}")
         t0=time.perf_counter()
-        state,_=solve_group_state(w,gram(acts["calib"][path]),group=a.group,C=11,
-                     refine_iters=4,scale_refit="align",grid="sym",salient_first=0.,in_sweep_refit=False)
-        warm=from_solver_state(state,group=a.group,config=TernaryV2Config(momentum_dtype="none"),
-                               scale_dtype=torch.float32,bias=lin.bias).export()
+        state,_q=solve_group_state(w,gram(acts["calib"][path],device=device),group=a.group,C=11,
+                     refine_iters=4,scale_refit="align",grid="sym",salient_first=a.salient_first,in_sweep_refit=False)
+        scales,t,c,perm,salient_idx,salient_val=state
+        warm=PackedTernaryLinear(t,scales,a.group,perm=perm,salient_idx=salient_idx,
+                                 salient_val=salient_val,bias=lin.bias,scale_dtype=scale_dtype)
+        del state,_q,scales,t,c,perm,salient_idx,salient_val
+        if device.type=="cuda":torch.cuda.synchronize(device)
         solve_sec=time.perf_counter()-t0
-        sparse,info=improve(w,acts["search"][path],acts["select"][path],warm,a.neighbors,a.rounds,a.row_tile)
+        x=acts["search"][path].to(device,dtype=torch.float32)
+        sel=acts["select"][path].to(device,dtype=torch.float32)
+        if a.backend=="cached":
+            sparse,info=search_packed(w,x,sel,warm,cfg)
+        else:
+            sparse,info=improve(w,x,sel,warm,a.neighbors,a.rounds,a.row_tile)
+        del x,sel
         wm=local_mse(w,warm,acts["test"][path]);sm=local_mse(w,sparse,acts["test"][path])
         rec={"path":path,"shape":list(w.shape),"weight_parameters":w.numel(),"warm_seconds":solve_sec,
              "warm_test_mse":wm,"sparse_test_mse":sm,"test_ratio":sm/wm,
              "deployment_bytes":warm.deployment_bytes(),**info}
         result["matrices"].append(rec)
-        variants["warm"][path]=warm;variants["sparse"][path]=sparse
+        variants["warm"][path]=warm.cpu();variants["sparse"][path]=sparse.cpu()
+        del w
+        for stage in acts:acts[stage].pop(path)
         log(json.dumps(rec));atomic_result(out,result)
     for arm,mods in variants.items():
-        for path,mod in mods.items():set_module(model,path,mod)
+        for path,mod in mods.items():set_module(model,path,mod.to(device))
         result[arm]=evaluate(model,items["test"])
         log(f"{arm} NLL={result[arm]['nll']:.6f} PPL={result[arm]['ppl']:.5f}")
         atomic_result(out,result)
-    for path,mod in originals.items():set_module(model,path,mod)
+        for path,mod in mods.items():
+            set_module(model,path,originals[path]);mod.cpu()
     result.update(status="complete",converted_weight_parameters=sum(z["weight_parameters"] for z in result["matrices"]),
         converted_deployment_bytes=sum(z["deployment_bytes"] for z in result["matrices"]),
-        elapsed_seconds=time.perf_counter()-st,process_peak_working_set_bytes=proc_peak())
+        elapsed_seconds=time.perf_counter()-st,process_peak_working_set_bytes=proc_peak(),
+        peak_cuda_allocated_bytes=torch.cuda.max_memory_allocated(device) if device.type=="cuda" else None,
+        peak_cuda_reserved_bytes=torch.cuda.max_memory_reserved(device) if device.type=="cuda" else None)
     atomic_result(out,result);log(json.dumps({k:result[k] for k in ("status","donor","warm","sparse","converted_weight_parameters","converted_deployment_bytes","elapsed_seconds","process_peak_working_set_bytes")}))
 if __name__=="__main__":main()
