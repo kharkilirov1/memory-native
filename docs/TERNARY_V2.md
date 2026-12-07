@@ -10,6 +10,8 @@ See [the 2026-12-07 matched momentum and exact discrete gates](../research/resul
 
 Real-weight validation: [Qwen2.5-0.5B gates](../research/results/TERNARY_V2_QWEN_REAL_2026_12_07.md). The full-network pilot replacing only six K/V projections yielded PPL 17.868 (donor), 18.847 (warm), 18.826 (sparse); no robust recovery advantage established. Full conversion and KD remain open.
 
+T4 implementation: [SM75 optimization and measured gate](../research/results/TERNARY_V2_T4_2026_12_08.md). Cached-Gram FP32 search passed all ten CPU/CUDA mechanism tests on Tesla T4; it reduced incremental temporary memory but did not establish a meaningful speedup. An optional fused SM75 CUDA score backend and a real-model CUDA runner are implemented; fused backend GPU validation is queued and no full-model T4 conversion time is measured.
+
 ## Implementation
 
 - `src/memory_native/ternary_v2.py`: packed 5-trits/byte deployment
