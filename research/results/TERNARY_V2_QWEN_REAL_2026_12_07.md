@@ -1,7 +1,7 @@
 # Ternary V2 — original Qwen2.5-0.5B first real-data gate
 
-Status (2026-12-07): **local real-weight projection gate completed**.
-This is not a full-model perplexity result. The pinned donor is
+Status (2026-12-07): **local real-weight gate and full-network partial-conversion gate completed**.
+The first section is not a full-model perplexity result; the final section evaluates the complete network after six projections are converted. The pinned donor is
 [Qwen2.5-0.5B, revision 060db649](https://huggingface.co/Qwen/Qwen2.5-0.5B/tree/060db6499f32faf8b98477b0a26969ef7d8b9987),
 with BF16 values from its original safetensors file, not a dequantized GGUF.
 The range-based run checked exact HTTP Content-Range or complete local parts
@@ -61,3 +61,47 @@ loads the complete pinned donor and evaluates model NLL before/after
 replacing explicitly chosen projections. The first layer range gate is
 not a substitute for that result, nor for full-model ternarization or
 recovery. Keep the defaults unchanged until the model-level comparison.
+
+## Completed full-network partial-conversion gate
+
+The entire checkpoint was subsequently downloaded; SHA-256 matched
+`88c142557820ccad55bb59756bfcfcf891de9cc6202816bd346445188a0ed342`.
+[Runner](../experiments/ternary_v2_qwen_real_gate.py),
+[24efd6c](https://github.com/kharkilirov1/memory-native/commit/24efd6c5f5e925ad6df902110eab3c6d5f4e8176);
+[raw result](ternary_v2_qwen_model_2026_12_07.json). Only K/V projections at
+layers 0, 11, 23 were replaced: six matrices, 688,128 weights, 184,320
+deployment tensor bytes (both arms), fixed FP32 scales. All other weights
+remain original. No subsequent KD/recovery was run. FP32 CPU execution
+of original BF16 values; two threads. Each of the calibration, search
+and selection sets contains 512 tokens from disjoint corpus windows.
+The test set has 1,008 scored next tokens (16 independent sequence windows
+of 64 tokens, four domains equally weighted). This is a small pilot,
+not a benchmark of a completely converted model.
+
+| Domain | Donor PPL | Solver-v3 | Sparse pair |
+|---|---:|---:|---:|
+| EN | 28.25342 | 29.85412 | 29.49947 |
+| RU | 20.82514 | 21.71777 | 22.05754 |
+| Code | 5.20585 | 5.31874 | 5.35484 |
+| Math | 33.27767 | 36.59116 | 36.04710 |
+| All | 17.86800 | 18.84738 | 18.82552 |
+| All NLL | 2.883011 | 2.936374 | 2.935213 |
+
+Sparse search reduced PPL relative to the warm result by 0.116%, or
+removed about 2.18% of the excess NLL over the donor. The small dataset
+and single split preclude a robust generalization claim. Local held-out
+MSE improved on 3/6 projections, while selection error improved on all.
+This indicates a generalization/criterion mismatch, not a reliable
+whole-model recovery gain. EN and math improved compared with warm;
+RU and code degraded. Process peak working set was 3,289,849,856 bytes
+and total experiment time 70.719 s, excluding prior download and import.
+The local solver-plus-search costs per K/V projection were about
+1.6–1.7 s and 1.2 s, respectively. The pilot does not estimate the
+whole 35B model's conversion cost.
+
+**Decision:** do not promote this solver recipe to the default. Next,
+isolate the effect of a larger calibration/selection set, improve the
+selection objective (network NLL or teacher output sensitivity rather
+than independent row-local MSE alone), and compare against a matched
+no-recovery control and strict KD. A full-model ternary conversion and
+MoE test are still open.
