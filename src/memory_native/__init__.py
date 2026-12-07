@@ -68,9 +68,25 @@ from .budget import BudgetRow, format_budget, training_budget
 from .optimizers import GaLoreAdamW, LoMo, available_optimizers, build_optimizer
 from .data import get_batch, load_corpus, synthetic_corpus
 
+from .ternary_v2 import (
+    PackedTernaryLinear, TernaryV2Config, TernaryV2Linear, pack_ternary,
+    unpack_ternary, pack_momentum, unpack_momentum, from_solver_state,
+    step_ternary, cosine_lr,
+)
+
 __version__ = "0.1.0"
 
 __all__ = [
+    "PackedTernaryLinear",
+    "TernaryV2Config",
+    "TernaryV2Linear",
+    "pack_ternary",
+    "unpack_ternary",
+    "pack_momentum",
+    "unpack_momentum",
+    "from_solver_state",
+    "step_ternary",
+    "cosine_lr",
     "C_DEFAULT",
     "CompactCounterLinear",
     "RMSCounterLinear",

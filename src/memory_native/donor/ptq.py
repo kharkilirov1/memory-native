@@ -1094,6 +1094,13 @@ def _group_counter_from_state(
         "kernel_mode", "strict_update", "flip_sample_size", "stats_scope", "decimation",
     }
     S, t, c, perm, salient_idx, salient_val = state
+    if kind == "ternary_v2":
+        from ..ternary_v2 import from_solver_state
+        return from_solver_state(
+            state, group=group, C=C, config=counter_kw.get("v2_config"),
+            scale_dtype=counter_kw.get("v2_scale_dtype", torch.float32),
+            seed_residual=counter_kw.get("v2_seed_residual", True),
+        )
     packed = (
         kind in packed_kinds and in_features % 4 == 0 and group % 4 == 0
     )
@@ -1321,6 +1328,11 @@ def ptq_warm_start(
     is_group = mode in {"gptq_group", "group128v3", "group"}
     if mode not in {"optimal", "gptq", "gptq_group", "group128v3", "group"}:
         raise ValueError("mode must be 'optimal', 'gptq' or 'gptq_group'")
+    if kind == "ternary_v2":
+        if not is_group or counter_kw.get("residual_alpha", 0.0) != 0.0:
+            raise ValueError("ternary_v2 requires group PTQ and strict alpha=0")
+        if counter_kw.get("decimation", 1) != 1:
+            raise ValueError("ternary_v2 has an explicit full logical-step update; no decimation")
     if not is_group:
         # Group-only controls must not leak into the legacy counter path.
         for key in ("residual_alpha", "kernel_mode", "strict_update", "flip_sample_size"):
@@ -1558,6 +1570,19 @@ def ptq_warm_start(
             parent, name = _parent_and_name(model, path)
             lin = getattr(parent, name)
             S, t, c, perm, salient_idx, salient_val = states[path]
+            if kind == "ternary_v2":
+                from ..ternary_v2 import from_solver_state
+                replacement = from_solver_state(
+                    states[path], group=group, C=C,
+                    config=counter_kw.get("v2_config"),
+                    scale_dtype=counter_kw.get("v2_scale_dtype", torch.float32),
+                    seed_residual=counter_kw.get("v2_seed_residual", True),
+                    bias=lin.bias if keep_bias else None,
+                )
+                setattr(parent, name, replacement)
+                report.swapped.append(path)
+                report.coeffs += lin.in_features * lin.out_features
+                continue
             packed_ok = want_packed and lin.in_features % 4 == 0 and group % 4 == 0
             if packed_ok:
                 kw = {k: v for k, v in counter_kw.items() if k in packed_supported}
