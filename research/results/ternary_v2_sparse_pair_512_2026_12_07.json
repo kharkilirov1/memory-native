@@ -1,0 +1,245 @@
+{
+  "runner_commit": "aeaefb0bf0776d85723d72b71f12c24c98869a3c",
+  "implementation_commit": "edee03115a90f10270219229119b7e0df83eabd5",
+  "device": "Windows CPU, PyTorch one thread",
+  "command": "python research/experiments/ternary_v2_sparse_pair_gate.py --widths 512 --seeds 2 --steps 40 --output result.json",
+  "result": {
+    "status": "synthetic_only",
+    "torch": "2.12.1+cpu",
+    "seeds": 2,
+    "steps": 40,
+    "widths": "512",
+    "mechanism_tests": {
+      "random_rows_checked": 48,
+      "best_pair_certified_rows": 1,
+      "analytic_before": 0.07199999999999997,
+      "analytic_after": 0.03199999999999999
+    },
+    "cases": [
+      {
+        "label": "512_clustered",
+        "seed": 0,
+        "width": 512,
+        "output_rows": 8,
+        "warm_test_mse": 1.1867029468218486,
+        "deployment_bytes": 3384,
+        "arms": {
+          "full": {
+            "selection_mse": 1.0484288533528645,
+            "selected_round": 15,
+            "rounds": 40,
+            "changes": 636,
+            "train_ratio": 0.5566318922418673,
+            "final_certified_best_pair_fraction": 0.875,
+            "final_retained_stationary_fraction": 0.25,
+            "edges": 130816,
+            "edge_fraction": 1,
+            "graph_seconds": 2.439029200002551,
+            "search_seconds": 14.196592800028156,
+            "test_mse": 1.1077216068903606,
+            "test_ratio": 0.9334447258743136
+          },
+          "corr4": {
+            "selection_mse": 1.0527894894282024,
+            "selected_round": 15,
+            "rounds": 40,
+            "changes": 558,
+            "train_ratio": 0.6288154823257595,
+            "final_certified_best_pair_fraction": 0,
+            "final_retained_stationary_fraction": 0.125,
+            "edges": 1286,
+            "edge_fraction": 0.009830601761252446,
+            "graph_seconds": 0.08789560000877827,
+            "search_seconds": 0.3077554000192322,
+            "test_mse": 1.10300217072169,
+            "test_ratio": 0.9294677945105633
+          },
+          "corr8": {
+            "selection_mse": 1.0293820301691692,
+            "selected_round": 25,
+            "rounds": 40,
+            "changes": 583,
+            "train_ratio": 0.591511727701907,
+            "final_certified_best_pair_fraction": 0,
+            "final_retained_stationary_fraction": 0,
+            "edges": 2384,
+            "edge_fraction": 0.018224070450097846,
+            "graph_seconds": 0.10432520002359524,
+            "search_seconds": 0.4444309999817051,
+            "test_mse": 1.0804548859596252,
+            "test_ratio": 0.9104678545319449
+          },
+          "corr16": {
+            "selection_mse": 1.0785411198933919,
+            "selected_round": 25,
+            "rounds": 40,
+            "changes": 608,
+            "train_ratio": 0.5725871021496358,
+            "final_certified_best_pair_fraction": 0.25,
+            "final_retained_stationary_fraction": 0,
+            "edges": 4278,
+            "edge_fraction": 0.0327024217221135,
+            "graph_seconds": 0.1544341000262648,
+            "search_seconds": 0.6684616999700665,
+            "test_mse": 1.0971218943595886,
+            "test_ratio": 0.9245126569356129
+          },
+          "random8": {
+            "selection_mse": 1.1139760414759319,
+            "selected_round": 35,
+            "rounds": 35,
+            "changes": 257,
+            "train_ratio": 0.7708629317812009,
+            "final_certified_best_pair_fraction": 0,
+            "final_retained_stationary_fraction": 1,
+            "edges": 2384,
+            "edge_fraction": 0.018224070450097846,
+            "graph_seconds": 0.10536669997964054,
+            "search_seconds": 0.39849180000601336,
+            "test_mse": 1.144732157389323,
+            "test_ratio": 0.9646324385180561
+          }
+        }
+      },
+      {
+        "label": "512_clustered",
+        "seed": 1,
+        "width": 512,
+        "output_rows": 8,
+        "warm_test_mse": 1.1752653121948242,
+        "deployment_bytes": 3384,
+        "arms": {
+          "full": {
+            "selection_mse": 1.0517528454462688,
+            "selected_round": 15,
+            "rounds": 40,
+            "changes": 637,
+            "train_ratio": 0.5675533049265441,
+            "final_certified_best_pair_fraction": 1,
+            "final_retained_stationary_fraction": 0,
+            "edges": 130816,
+            "edge_fraction": 1,
+            "graph_seconds": 2.503772900032345,
+            "search_seconds": 14.889309400052298,
+            "test_mse": 1.0646531979242961,
+            "test_ratio": 0.905883281738352
+          },
+          "corr4": {
+            "selection_mse": 1.0870486895243328,
+            "selected_round": 15,
+            "rounds": 40,
+            "changes": 583,
+            "train_ratio": 0.6280756295551041,
+            "final_certified_best_pair_fraction": 0,
+            "final_retained_stationary_fraction": 0,
+            "edges": 1297,
+            "edge_fraction": 0.009914689334637964,
+            "graph_seconds": 0.08932229998754337,
+            "search_seconds": 0.31577220000326633,
+            "test_mse": 1.1083427866299946,
+            "test_ratio": 0.9430575165705769
+          },
+          "corr8": {
+            "selection_mse": 1.0631768703460693,
+            "selected_round": 10,
+            "rounds": 40,
+            "changes": 604,
+            "train_ratio": 0.5894531300780027,
+            "final_certified_best_pair_fraction": 0,
+            "final_retained_stationary_fraction": 0,
+            "edges": 2347,
+            "edge_fraction": 0.017941230430528376,
+            "graph_seconds": 0.10469589999411255,
+            "search_seconds": 0.4370704999892041,
+            "test_mse": 1.1046422123908997,
+            "test_ratio": 0.9399088026583249
+          },
+          "corr16": {
+            "selection_mse": 1.043837308883667,
+            "selected_round": 20,
+            "rounds": 40,
+            "changes": 605,
+            "train_ratio": 0.5715907510313896,
+            "final_certified_best_pair_fraction": 0.375,
+            "final_retained_stationary_fraction": 0,
+            "edges": 4283,
+            "edge_fraction": 0.03274064334637965,
+            "graph_seconds": 0.14340749999973923,
+            "search_seconds": 0.6615399000002071,
+            "test_mse": 1.080199420452118,
+            "test_ratio": 0.9191111226067165
+          },
+          "random8": {
+            "selection_mse": 1.073858658472697,
+            "selected_round": 33,
+            "rounds": 33,
+            "changes": 280,
+            "train_ratio": 0.7702622654292756,
+            "final_certified_best_pair_fraction": 0,
+            "final_retained_stationary_fraction": 1,
+            "edges": 2347,
+            "edge_fraction": 0.017941230430528376,
+            "graph_seconds": 0.10414379998110235,
+            "search_seconds": 0.37281710002571344,
+            "test_mse": 1.1219505270322163,
+            "test_ratio": 0.954635957847644
+          }
+        }
+      }
+    ],
+    "summary": {
+      "512_clustered": {
+        "full": {
+          "cases": 2,
+          "mean_test_ratio": 0.9196640038063328,
+          "wins_vs_warm": 2,
+          "mean_edge_fraction": 1,
+          "mean_train_ratio": 0.5620925985842057,
+          "mean_graph_seconds": 2.471401050017448,
+          "mean_search_seconds": 14.542951100040227,
+          "mean_final_certified_best_pair_fraction": 0.9375
+        },
+        "corr4": {
+          "cases": 2,
+          "mean_test_ratio": 0.9362626555405701,
+          "wins_vs_warm": 2,
+          "mean_edge_fraction": 0.009872645547945206,
+          "mean_train_ratio": 0.6284455559404318,
+          "mean_graph_seconds": 0.08860894999816082,
+          "mean_search_seconds": 0.31176380001124926,
+          "mean_final_certified_best_pair_fraction": 0
+        },
+        "corr8": {
+          "cases": 2,
+          "mean_test_ratio": 0.9251883285951349,
+          "wins_vs_warm": 2,
+          "mean_edge_fraction": 0.01808265044031311,
+          "mean_train_ratio": 0.5904824288899548,
+          "mean_graph_seconds": 0.1045105500088539,
+          "mean_search_seconds": 0.4407507499854546,
+          "mean_final_certified_best_pair_fraction": 0
+        },
+        "corr16": {
+          "cases": 2,
+          "mean_test_ratio": 0.9218118897711647,
+          "wins_vs_warm": 2,
+          "mean_edge_fraction": 0.032721532534246575,
+          "mean_train_ratio": 0.5720889265905127,
+          "mean_graph_seconds": 0.148920800013002,
+          "mean_search_seconds": 0.6650007999851368,
+          "mean_final_certified_best_pair_fraction": 0.3125
+        },
+        "random8": {
+          "cases": 2,
+          "mean_test_ratio": 0.95963419818285,
+          "wins_vs_warm": 2,
+          "mean_edge_fraction": 0.01808265044031311,
+          "mean_train_ratio": 0.7705625986052382,
+          "mean_graph_seconds": 0.10475524998037145,
+          "mean_search_seconds": 0.3856544500158634,
+          "mean_final_certified_best_pair_fraction": 0
+        }
+      }
+    }
+  }
+}
