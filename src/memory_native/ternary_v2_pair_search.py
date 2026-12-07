@@ -30,6 +30,7 @@ class PairSearchConfig:
     refresh: int = 8
     gram_budget_mib: int = 512
     precision: str = "fp32"
+    score_backend: str = "torch"  # explicit cuda_fused uses CuPy/NVRTC
 
     def __post_init__(self):
         if min(self.neighbors,self.rounds,self.row_tile,self.edge_tile,
@@ -37,6 +38,10 @@ class PairSearchConfig:
             raise ValueError("all pair-search sizes must be positive")
         if self.precision not in ("fp32","fp64"):
             raise ValueError("precision must be fp32 or fp64")
+        if self.score_backend not in ("torch","cuda_fused"):
+            raise ValueError("invalid score backend")
+        if self.score_backend=="cuda_fused" and self.precision!="fp32":
+            raise ValueError("cuda_fused requires FP32")
 
     @property
     def dtype(self):
@@ -136,7 +141,7 @@ def select_moves(t,s,g,pg,*,edge_tile=2048,frozen=None):
 
 
 @torch.no_grad()
-def accepted_move(t,s,x,residual,g,pg,*,edge_tile=2048,frozen=None):
+def accepted_move(t,s,x,residual,g,pg,*,edge_tile=2048,frozen=None,score_backend="torch"):
     """Verify actual move on activation residual, then update g via cached H.
 
     An FP32 safety margin rejects cancellation-sized improvements. Exact
@@ -144,7 +149,13 @@ def accepted_move(t,s,x,residual,g,pg,*,edge_tile=2048,frozen=None):
     A rejected proposal is a no-op; the algorithm does not certify that no
     other move was possible when a numerical proposal is rejected.
     """
-    p,q,dp,dq,pred=select_moves(t,s,g,pg,edge_tile=edge_tile,frozen=frozen)
+    if score_backend=="cuda_fused":
+        from .ternary_v2_pair_cuda import fused_select_moves
+        p,q,dp,dq,pred=fused_select_moves(t,s,g,pg,frozen=frozen)
+    elif score_backend=="torch":
+        p,q,dp,dq,pred=select_moves(t,s,g,pg,edge_tile=edge_tile,frozen=frozen)
+    else:
+        raise ValueError("invalid score backend")
     shift=dp[:,None]*x[:,p].T+dq[:,None]*x[:,q].T
     lin=2*residual*shift
     quad=shift.square()
@@ -220,7 +231,7 @@ def search_packed(w,train,selection,warm,cfg=None):
         for step in range(cfg.rounds):
             old=q
             q,e,g,p,j,dp,dq,cost=accepted_move(q,s,x,e,g,pg,
-                edge_tile=cfg.edge_tile,frozen=frozen)
+                edge_tile=cfg.edge_tile,frozen=frozen,score_backend=cfg.score_backend)
             # Only one synchronization to check termination per tile/round.
             if not bool((q!=old).any()):
                 break
@@ -250,10 +261,10 @@ def search_packed(w,train,selection,warm,cfg=None):
     if dep.deployment_bytes()!=warm.deployment_bytes():
         raise AssertionError("deployment byte budget changed")
     _sync(dev);search_seconds=time.perf_counter()-start
-    return dep,{"backend":"cached_gram_"+cfg.precision,"device":str(dev),
+    return dep,{"backend":"cached_gram_"+cfg.precision+"_"+cfg.score_backend,"device":str(dev),
         "edges":len(pg.i),"edge_fraction":len(pg.i)/(n*(n-1)/2),
         "gram_bytes":pg.H.numel()*pg.H.element_size(),
-        "edge_score_tile_elements":cfg.row_tile*cfg.edge_tile*4,
+        "edge_score_tile_elements":cfg.row_tile*cfg.edge_tile*4 if cfg.score_backend=="torch" else 0,
         "changed_trits":int(changed),"logical_rounds":logical_rounds,
         "graph_seconds":build_seconds,"search_seconds":search_seconds,
         "selection_mse_ratio":float(best_sel/base_sel.clamp_min(1e-30))}
