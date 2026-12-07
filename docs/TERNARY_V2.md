@@ -4,6 +4,10 @@ Experimental opt-in path. The original Memory-Native and MX6 defaults are unchan
 This is real packed storage and CPU/CUDA reference code, not a claim of recovered
 Qwen4 quality or a fused inference backend.
 
+## Current experimental evidence
+
+See [the 2026-12-07 matched momentum and exact discrete gates](../research/results/TERNARY_V2_GATES_2026_12_07.md). The eight-case synthetic gate did not establish a momentum recovery advantage; exact discrete local search improved mean held-out MSE by 3.35–3.97% at unchanged deployment bytes. These are small-matrix results, not Qwen4 or language-model quality measurements. The next experiment is restricted correlated-coordinate search on real activation shards.
+
 ## Implementation
 
 - `src/memory_native/ternary_v2.py`: packed 5-trits/byte deployment
