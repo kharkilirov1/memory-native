@@ -1,5 +1,10 @@
 # Memory Native — contributor context
 
+Start with [research navigation](docs/START_HERE.md): choose one track, read its evidence,
+and preserve prior negative results. For new ternary recovery work, use the
+[controlled experiment protocol](docs/TERNARY_RECOVERY_NEXT.md); MX6 fixes are not
+assumed to transfer without matched tests.
+
 Read [architecture](docs/ARCHITECTURE.md) and [project status](docs/status.md) before changing training behavior.
 Current setup and validation commands are in [CONTRIBUTING.md](CONTRIBUTING.md).
 The historical session ledger is preserved in [research/notes/DEVELOPMENT_LOG.md](research/notes/DEVELOPMENT_LOG.md); its chronological plans are not the current roadmap.

@@ -16,7 +16,7 @@
 </p>
 
 **Memory Native is a PyTorch library for training with compact, finite-state weights.**
-Each counter coefficient stores a ternary value and an update accumulator together.
+In the ternary package each counter coefficient stores a ternary value and an update accumulator together.
 Reversible blocks reconstruct intermediate activations during backward.
 
 | Compact weights | Updates in backward | Reversible blocks |
@@ -25,6 +25,17 @@ Reversible blocks reconstruct intermediate activations during backward.
 
 Six bits describe the coefficient code; scales, statistics, activations and working memory
 are additional. The library is experimental. See [measured results and limits](docs/evidence.md).
+
+## Start here
+
+[**Research navigation — choose a track first**](docs/START_HERE.md)
+
+- **Ternary donor conversion / recovery:** compress a trained donor; judge the strict exported model. See the [next controlled experiment](docs/TERNARY_RECOVERY_NEXT.md).
+- **MX6 / NVFP4 training:** a separate research implementation with its own [status and instructions](research/mxfp4-native-no-state/mxfp4-native/README.md).
+- **Kernels / archive:** follow the branch map and evidence links in the research navigation. Existing experimental branches are preserved.
+
+The ternary package and MX6 do not share a validated training recipe. Deployment
+precision is not optimizer-state precision. No large-model quality parity is claimed.
 
 ## Get started
 
