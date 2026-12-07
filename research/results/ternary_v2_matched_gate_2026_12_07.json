@@ -1,0 +1,350 @@
+{
+  "source_commit": "6c3510113d5fece7ed798c6f62bca761e350fe42",
+  "implementation_commit": "edee03115a90f10270219229119b7e0df83eabd5",
+  "command": "python research/experiments/ternary_v2_matched_gate.py --seeds 4 --steps 80",
+  "device": "CPU, Windows, one PyTorch thread",
+  "result": {
+    "status": "synthetic_only",
+    "torch": "2.12.1+cpu",
+    "steps_per_candidate": 80,
+    "seeds": 4,
+    "rates": [
+      0.002,
+      0.01,
+      0.03,
+      0.1
+    ],
+    "cases": [
+      {
+        "seed": 0,
+        "domain": "isotropic",
+        "warm_selection_mse": 0.12233287841081619,
+        "warm_test_mse": 0.12266106406847636,
+        "deployment_bytes": 368,
+        "arms": {
+          "none": {
+            "lr": 0.002,
+            "step": 0,
+            "selection_mse": 0.12233287841081619,
+            "test_mse": 0.12266106406847636,
+            "relative_to_warm": 1
+          },
+          "fp32": {
+            "lr": 0.002,
+            "step": 0,
+            "selection_mse": 0.12233287841081619,
+            "test_mse": 0.12266106406847636,
+            "relative_to_warm": 1
+          },
+          "int4": {
+            "lr": 0.002,
+            "step": 0,
+            "selection_mse": 0.12233287841081619,
+            "test_mse": 0.12266106406847636,
+            "relative_to_warm": 1
+          },
+          "qat": {
+            "lr": 0.002,
+            "step": 0,
+            "selection_mse": 0.12233287841081619,
+            "test_mse": 0.12266106406847636,
+            "relative_to_warm": 1
+          }
+        }
+      },
+      {
+        "seed": 1,
+        "domain": "isotropic",
+        "warm_selection_mse": 0.15179181595643362,
+        "warm_test_mse": 0.15375084429979324,
+        "deployment_bytes": 368,
+        "arms": {
+          "none": {
+            "lr": 0.002,
+            "step": 10,
+            "selection_mse": 0.14683528244495392,
+            "test_mse": 0.15091470132271448,
+            "relative_to_warm": 0.9815536429084665
+          },
+          "fp32": {
+            "lr": 0.002,
+            "step": 0,
+            "selection_mse": 0.15179181595643362,
+            "test_mse": 0.15375084429979324,
+            "relative_to_warm": 1
+          },
+          "int4": {
+            "lr": 0.002,
+            "step": 0,
+            "selection_mse": 0.15179181595643362,
+            "test_mse": 0.15375084429979324,
+            "relative_to_warm": 1
+          },
+          "qat": {
+            "lr": 0.002,
+            "step": 0,
+            "selection_mse": 0.15179181595643362,
+            "test_mse": 0.15375084429979324,
+            "relative_to_warm": 1
+          }
+        }
+      },
+      {
+        "seed": 2,
+        "domain": "isotropic",
+        "warm_selection_mse": 0.13081570466359457,
+        "warm_test_mse": 0.13054797798395157,
+        "deployment_bytes": 368,
+        "arms": {
+          "none": {
+            "lr": 0.002,
+            "step": 0,
+            "selection_mse": 0.13081570466359457,
+            "test_mse": 0.13054797798395157,
+            "relative_to_warm": 1
+          },
+          "fp32": {
+            "lr": 0.002,
+            "step": 10,
+            "selection_mse": 0.12917768955230713,
+            "test_mse": 0.13309321179986,
+            "relative_to_warm": 1.019496539549784
+          },
+          "int4": {
+            "lr": 0.002,
+            "step": 10,
+            "selection_mse": 0.12533244490623474,
+            "test_mse": 0.1314533626039823,
+            "relative_to_warm": 1.0069352634488298
+          },
+          "qat": {
+            "lr": 0.002,
+            "step": 0,
+            "selection_mse": 0.13081570466359457,
+            "test_mse": 0.13054797798395157,
+            "relative_to_warm": 1
+          }
+        }
+      },
+      {
+        "seed": 3,
+        "domain": "isotropic",
+        "warm_selection_mse": 0.1351895978053411,
+        "warm_test_mse": 0.14219930271307626,
+        "deployment_bytes": 368,
+        "arms": {
+          "none": {
+            "lr": 0.002,
+            "step": 10,
+            "selection_mse": 0.13379607101281485,
+            "test_mse": 0.14760121206442514,
+            "relative_to_warm": 1.0379882970470582
+          },
+          "fp32": {
+            "lr": 0.002,
+            "step": 0,
+            "selection_mse": 0.1351895978053411,
+            "test_mse": 0.14219930271307626,
+            "relative_to_warm": 1
+          },
+          "int4": {
+            "lr": 0.002,
+            "step": 0,
+            "selection_mse": 0.1351895978053411,
+            "test_mse": 0.14219930271307626,
+            "relative_to_warm": 1
+          },
+          "qat": {
+            "lr": 0.002,
+            "step": 50,
+            "selection_mse": 0.1342553049325943,
+            "test_mse": 0.14198924601078033,
+            "relative_to_warm": 0.9985228007571896
+          }
+        }
+      },
+      {
+        "seed": 0,
+        "domain": "correlated",
+        "warm_selection_mse": 0.04974630723396937,
+        "warm_test_mse": 0.046610889956355095,
+        "deployment_bytes": 368,
+        "arms": {
+          "none": {
+            "lr": 0.002,
+            "step": 0,
+            "selection_mse": 0.04974630723396937,
+            "test_mse": 0.046610889956355095,
+            "relative_to_warm": 1
+          },
+          "fp32": {
+            "lr": 0.002,
+            "step": 0,
+            "selection_mse": 0.04974630723396937,
+            "test_mse": 0.046610889956355095,
+            "relative_to_warm": 1
+          },
+          "int4": {
+            "lr": 0.002,
+            "step": 0,
+            "selection_mse": 0.04974630723396937,
+            "test_mse": 0.046610889956355095,
+            "relative_to_warm": 1
+          },
+          "qat": {
+            "lr": 0.002,
+            "step": 0,
+            "selection_mse": 0.04974630723396937,
+            "test_mse": 0.046610889956355095,
+            "relative_to_warm": 1
+          }
+        }
+      },
+      {
+        "seed": 1,
+        "domain": "correlated",
+        "warm_selection_mse": 0.05999549478292465,
+        "warm_test_mse": 0.06469637962679069,
+        "deployment_bytes": 368,
+        "arms": {
+          "none": {
+            "lr": 0.002,
+            "step": 0,
+            "selection_mse": 0.05999549478292465,
+            "test_mse": 0.06469637962679069,
+            "relative_to_warm": 1
+          },
+          "fp32": {
+            "lr": 0.002,
+            "step": 0,
+            "selection_mse": 0.05999549478292465,
+            "test_mse": 0.06469637962679069,
+            "relative_to_warm": 1
+          },
+          "int4": {
+            "lr": 0.002,
+            "step": 0,
+            "selection_mse": 0.05999549478292465,
+            "test_mse": 0.06469637962679069,
+            "relative_to_warm": 1
+          },
+          "qat": {
+            "lr": 0.002,
+            "step": 70,
+            "selection_mse": 0.05888975039124489,
+            "test_mse": 0.06343705082933108,
+            "relative_to_warm": 0.980534787190192
+          }
+        }
+      },
+      {
+        "seed": 2,
+        "domain": "correlated",
+        "warm_selection_mse": 0.04744852458437284,
+        "warm_test_mse": 0.046863251676162086,
+        "deployment_bytes": 368,
+        "arms": {
+          "none": {
+            "lr": 0.002,
+            "step": 0,
+            "selection_mse": 0.04744852458437284,
+            "test_mse": 0.046863251676162086,
+            "relative_to_warm": 1
+          },
+          "fp32": {
+            "lr": 0.002,
+            "step": 0,
+            "selection_mse": 0.04744852458437284,
+            "test_mse": 0.046863251676162086,
+            "relative_to_warm": 1
+          },
+          "int4": {
+            "lr": 0.002,
+            "step": 0,
+            "selection_mse": 0.04744852458437284,
+            "test_mse": 0.046863251676162086,
+            "relative_to_warm": 1
+          },
+          "qat": {
+            "lr": 0.002,
+            "step": 40,
+            "selection_mse": 0.04712793851892153,
+            "test_mse": 0.04674061511953672,
+            "relative_to_warm": 0.9973830975820283
+          }
+        }
+      },
+      {
+        "seed": 3,
+        "domain": "correlated",
+        "warm_selection_mse": 0.058233422537644706,
+        "warm_test_mse": 0.059463352585832276,
+        "deployment_bytes": 368,
+        "arms": {
+          "none": {
+            "lr": 0.002,
+            "step": 0,
+            "selection_mse": 0.058233422537644706,
+            "test_mse": 0.059463352585832276,
+            "relative_to_warm": 1
+          },
+          "fp32": {
+            "lr": 0.002,
+            "step": 0,
+            "selection_mse": 0.058233422537644706,
+            "test_mse": 0.059463352585832276,
+            "relative_to_warm": 1
+          },
+          "int4": {
+            "lr": 0.002,
+            "step": 0,
+            "selection_mse": 0.058233422537644706,
+            "test_mse": 0.059463352585832276,
+            "relative_to_warm": 1
+          },
+          "qat": {
+            "lr": 0.002,
+            "step": 70,
+            "selection_mse": 0.0573922668894132,
+            "test_mse": 0.05940465567012628,
+            "relative_to_warm": 0.999012889230871
+          }
+        }
+      }
+    ],
+    "summary": {
+      "none": {
+        "mean_test_ratio_to_warm": 1.0024427424944407,
+        "sd_test_ratio_to_warm": 0.01574639584762509,
+        "wins_vs_warm": 1,
+        "wins_vs_none": 0,
+        "mean_test_ratio_to_none": 1,
+        "nonzero_selected_steps": 2
+      },
+      "fp32": {
+        "mean_test_ratio_to_warm": 1.002437067443723,
+        "sd_test_ratio_to_warm": 0.0068930676626619645,
+        "wins_vs_warm": 0,
+        "wins_vs_none": 1,
+        "mean_test_ratio_to_none": 1.0002114447617467,
+        "nonzero_selected_steps": 1
+      },
+      "int4": {
+        "mean_test_ratio_to_warm": 1.0008669079311037,
+        "sd_test_ratio_to_warm": 0.0024519859069913686,
+        "wins_vs_warm": 0,
+        "wins_vs_none": 1,
+        "mean_test_ratio_to_none": 0.9986412852491275,
+        "nonzero_selected_steps": 1
+      },
+      "qat": {
+        "mean_test_ratio_to_warm": 0.9969316968450351,
+        "sd_test_ratio_to_warm": 0.0066931021983579475,
+        "wins_vs_warm": 4,
+        "wins_vs_none": 4,
+        "mean_test_ratio_to_none": 0.9947128319805354,
+        "nonzero_selected_steps": 4
+      }
+    }
+  }
+}
