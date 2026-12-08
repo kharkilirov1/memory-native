@@ -12,8 +12,10 @@ import torch
 
 
 _SOURCE = r"""
-#include <stdint.h>
-#include <math.h>
+// NVRTC must compile on minimal CUDA containers without host C headers.
+// Torch int64 tensors use signed eight-byte elements on every supported host.
+typedef long long index64_t;
+static_assert(sizeof(index64_t) == 8, "expected 64-bit index ABI");
 
 __device__ __forceinline__ void offer(float value, int key, float &best, int &id) {
     if (value < best || (value == best && key < id)) { best = value; id = key; }
@@ -40,7 +42,7 @@ __device__ __forceinline__ float single(float g, float h, float d) {
 extern "C" __global__ void score_blocks(
     const float* __restrict__ t, const float* __restrict__ s,
     const float* __restrict__ g, const float* __restrict__ diag,
-    const int64_t* __restrict__ ii, const int64_t* __restrict__ jj,
+    const index64_t* __restrict__ ii, const index64_t* __restrict__ jj,
     const float* __restrict__ hij, const unsigned char* __restrict__ frozen,
     float* __restrict__ scores, int* __restrict__ keys,
     int R, int n, int E, int B, int mask_on)
@@ -95,9 +97,9 @@ extern "C" __global__ void score_blocks(
 
 extern "C" __global__ void reduce_rows(
     const float* __restrict__ t, const float* __restrict__ s,
-    const int64_t* __restrict__ ii, const int64_t* __restrict__ jj,
+    const index64_t* __restrict__ ii, const index64_t* __restrict__ jj,
     const float* __restrict__ scores, const int* __restrict__ keys,
-    int64_t* __restrict__ pp, int64_t* __restrict__ qq,
+    index64_t* __restrict__ pp, index64_t* __restrict__ qq,
     float* __restrict__ dp, float* __restrict__ dq, float* __restrict__ cost,
     int R, int n, int B)
 {
@@ -142,7 +144,7 @@ def fused_select_moves(t,s,g,pg,*,frozen=None):
     if t.device.type!="cuda" or t.dtype!=torch.float32:
         raise ValueError("cuda_fused requires CUDA FP32")
     R,n=t.shape
-    if R<1 or n<2 or 2*n+4*len(pg.i)>=2**31 or R*n>=2**31:
+    if R<1 or R>65535 or n<2 or 2*n+4*len(pg.i)>=2**31 or R*n>=2**31:
         raise ValueError("unsupported CUDA score geometry")
     for v in (s,g,pg.diag,pg.hij):
         if v.device!=t.device or v.dtype!=torch.float32:
