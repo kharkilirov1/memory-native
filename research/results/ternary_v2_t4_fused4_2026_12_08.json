@@ -1,0 +1,188 @@
+{
+  "runner_commit": "60622565e5fe499039fd5201eb710b622af45130",
+  "kernel": "https://www.kaggle.com/code/lirovkharki/mn-ternary-v2-cached-pair-t4-gate",
+  "version": 3,
+  "nvrtc_source_sha256": "a6744295c3a0025b32b7fe4c21308aa47e3d0b44424738d77b97f92c5a7c7520",
+  "nvrtc_compile": "pass",
+  "tests": "11 passed, 12 ExternalStream deprecation warnings",
+  "result": {
+    "device": "Tesla T4",
+    "cc": [
+      7,
+      5
+    ],
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0",
+    "args": {
+      "device": "cuda:0",
+      "widths": "896,2048,4864",
+      "rows": 64,
+      "tokens": 512,
+      "rounds": 8,
+      "repeats": 5,
+      "edge_tile": 2048,
+      "neighbors": 8,
+      "require_t4": true,
+      "include_fused": true,
+      "output": "/kaggle/working/t4_pair_fused_gate.json"
+    },
+    "cases": [
+      {
+        "width": 896,
+        "rows": 64,
+        "tokens": 512,
+        "edges": 4532,
+        "gram_bytes": 3211264,
+        "graph_seconds": 0.005209586000006539,
+        "rounds": 8,
+        "initial_mse": 2.644709587097168,
+        "arms": {
+          "recompute9": {
+            "seconds": 0.019226710999987517,
+            "times": [
+              0.019741780000003928,
+              0.019308864999999287,
+              0.0190725870000108,
+              0.018983241000000817,
+              0.019226710999987517
+            ],
+            "peak_incremental_bytes": 21240832,
+            "final_mse": 1.5350611209869385
+          },
+          "cached4": {
+            "seconds": 0.021890538000008064,
+            "times": [
+              0.021890538000008064,
+              0.022050209000013865,
+              0.021879236999978957,
+              0.02167943000000605,
+              0.022163828000003605
+            ],
+            "peak_incremental_bytes": 13575680,
+            "final_mse": 1.5350611209869385
+          },
+          "fused4": {
+            "seconds": 0.01305431299999782,
+            "times": [
+              0.013530004999978473,
+              0.012897632000004933,
+              0.013204096999999138,
+              0.01305431299999782,
+              0.012789328999986083
+            ],
+            "peak_incremental_bytes": 1908224,
+            "final_mse": 1.5350611209869385
+          }
+        },
+        "speedup": 0.8783114878209222,
+        "final_mse_relative_delta": 0,
+        "fused_speedup": 1.4728244220887556,
+        "fused_mse_relative_delta": 0
+      },
+      {
+        "width": 2048,
+        "rows": 64,
+        "tokens": 512,
+        "edges": 10295,
+        "gram_bytes": 16777216,
+        "graph_seconds": 0.006468006999995168,
+        "rounds": 8,
+        "initial_mse": 6.176865577697754,
+        "arms": {
+          "recompute9": {
+            "seconds": 0.030418581999981598,
+            "times": [
+              0.032740536000005704,
+              0.030418581999981598,
+              0.029881269000014754,
+              0.029091192999999294,
+              0.030608536000016784
+            ],
+            "peak_incremental_bytes": 24255488,
+            "final_mse": 4.244239807128906
+          },
+          "cached4": {
+            "seconds": 0.03273005500000181,
+            "times": [
+              0.03211124599999948,
+              0.03283555999999521,
+              0.032006727000009505,
+              0.03416263099998673,
+              0.03273005500000181
+            ],
+            "peak_incremental_bytes": 14820864,
+            "final_mse": 4.244239807128906
+          },
+          "fused4": {
+            "seconds": 0.014048524000003226,
+            "times": [
+              0.014292541000003212,
+              0.014048524000003226,
+              0.013131094000016219,
+              0.013126529000004439,
+              0.014538349999980937
+            ],
+            "peak_incremental_bytes": 3677696,
+            "final_mse": 4.244239807128906
+          }
+        },
+        "speedup": 0.9293776622122973,
+        "final_mse_relative_delta": 0,
+        "fused_speedup": 2.1652510968393983,
+        "fused_mse_relative_delta": 0
+      },
+      {
+        "width": 4864,
+        "rows": 64,
+        "tokens": 512,
+        "edges": 24482,
+        "gram_bytes": 94633984,
+        "graph_seconds": 0.018227185000000645,
+        "rounds": 8,
+        "initial_mse": 14.634389877319336,
+        "arms": {
+          "recompute9": {
+            "seconds": 0.04842127899999582,
+            "times": [
+              0.04992957000001752,
+              0.0473531259999902,
+              0.04842127899999582,
+              0.04780900900001939,
+              0.05087528100000327
+            ],
+            "peak_incremental_bytes": 30022656,
+            "final_mse": 11.248966217041016
+          },
+          "cached4": {
+            "seconds": 0.05236327400001528,
+            "times": [
+              0.05147689599999694,
+              0.052054070000025376,
+              0.05236327400001528,
+              0.055240336000025536,
+              0.053266595999986066
+            ],
+            "peak_incremental_bytes": 22029824,
+            "final_mse": 11.248966217041016
+          },
+          "fused4": {
+            "seconds": 0.013538828999998032,
+            "times": [
+              0.014246731000014279,
+              0.01341965500000697,
+              0.013492355000011003,
+              0.013839313999994829,
+              0.013538828999998032
+            ],
+            "peak_incremental_bytes": 9051648,
+            "final_mse": 11.248966217041016
+          }
+        },
+        "speedup": 0.9247183245261114,
+        "final_mse_relative_delta": 0,
+        "fused_speedup": 3.576474671480293,
+        "fused_mse_relative_delta": 0
+      }
+    ]
+  }
+}
