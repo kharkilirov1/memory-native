@@ -200,7 +200,8 @@ def main():
     if result_path.exists():raise FileExistsError(result_path)
     result={"status":"initializing","stage":"nvrtc","args":vars(a),"device":torch.cuda.get_device_name(device),
             "cc":list(torch.cuda.get_device_capability(device)),"torch":torch.__version__,"cuda":torch.version.cuda,
-            "donor":DONOR,"donor_revision":REV,"matrices":[],"shards":[]}
+            "donor":DONOR,"donor_revision":REV,"matrices":[],"shards":[],
+            "cuda_spd_backend":os.environ.get("MEMORY_NATIVE_CUDA_SPD","triangular")}
     atomic_json(result_path,result)
     start=time.perf_counter();_kernels(device.index or 0)
     log("NVRTC_COMPILE_PASS")
