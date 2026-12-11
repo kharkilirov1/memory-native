@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import os
 import warnings
 
 import torch
@@ -167,43 +168,77 @@ def itf_grid(Wg: torch.Tensor, *, iters: int = 3,
     return s_pos, s_neg, t
 
 
+def _solve_cholesky_triangular(L: torch.Tensor, b: torch.Tensor) -> torch.Tensor:
+    """Solve L L^T s = b using two triangular solves, without potrs."""
+    vector_rhs = b.ndim == L.ndim - 1
+    rhs = b.unsqueeze(-1) if vector_rhs else b
+    y = torch.linalg.solve_triangular(L, rhs, upper=False)
+    solution = torch.linalg.solve_triangular(L.transpose(-1, -2), y, upper=True)
+    return solution.squeeze(-1) if vector_rhs else solution
+
+
 def _solve_spd_batch(A: torch.Tensor, b: torch.Tensor) -> torch.Tensor:
-    """Solve A s = b for a batch of SYMMETRIC POSITIVE-DEFINITE A, via Cholesky.
+    """Solve A s = b for the per-row scale Gram systems.
 
-    A is a Gram matrix in the ternary-code basis (A[o,k,l] = <T_k H, T_l>_row-o
-    with H symmetric PSD), so it is symmetric PSD by construction and PD once the
-    ridge is on the diagonal. Cholesky is therefore the right factorization on the
-    merits -- and it also routes around a real failure in the batched LU path:
-    torch.linalg.solve on a large batch of small matrices floods
+    Cholesky avoids the historical oneMKL batched LU pivot failures.
+    CUDA uses two triangular solves instead of torch.cholesky_solve:
+    the latter failed on Tesla T4 in the PyTorch 2.11/cu130 Kaggle
+    full-decoder gate (cudaErrorNoKernelImageForDevice). This changes
+    the linear algebra implementation, not the optimization objective.
 
-        Intel oneMKL ERROR: Parameter 6 was incorrect on entry to SLASWP
-
-    (parameter 6 of SLASWP is the pivot array), which surfaces either as
-    "Pivots given to lu_solve must all be greater or equal to 1" or, when MKL
-    keeps writing through the bad pivots, as a process-killing access violation.
-    Seen on the widest layer of gemma-4-12B, down_proj [3840, 15360] -> a batch of
-    3840 matrices of 240x240, and it is intermittent, which is why it went
-    unreproduced for so long.
-
-    Any row Cholesky rejects (info != 0, i.e. not PD after the ridge) falls back
-    to a single-matrix solve, and then to the diagonal, so a bad row degrades
-    instead of taking the run down.
+    MEMORY_NATIVE_CUDA_SPD=cpu explicitly offloads ONLY these small
+    scale systems if the CUDA triangular backend fails a preflight.
+    Select it BEFORE starting a CUDA process; do not retry an operation
+    in a possibly failed CUDA context. The default is triangular.
+    CPU and other accelerator paths retain the historical potrs solve.
     """
+    if A.ndim != 3 or A.shape[-1] != A.shape[-2] or b.shape != A.shape[:-1]:
+        raise ValueError("expected batched square A and matching b")
+    if A.device != b.device:
+        raise ValueError("A and b must be on the same device")
+    cuda = A.device.type == "cuda"
+    if cuda:
+        backend = os.environ.get("MEMORY_NATIVE_CUDA_SPD", "triangular")
+        if backend == "cpu":
+            return _solve_spd_batch(A.cpu(), b.cpu()).to(A.device)
+        if backend != "triangular":
+            raise ValueError("MEMORY_NATIVE_CUDA_SPD must be triangular or cpu")
     L, info = torch.linalg.cholesky_ex(A)
-    s = torch.cholesky_solve(b.unsqueeze(2), L).squeeze(2)
     bad = info != 0
-    if bool(bad.any()):
-        rows = bad.nonzero(as_tuple=True)[0]
-        warnings.warn(
-            f"align_scales_output: {rows.numel()} of {A.shape[0]} rows are not "
-            "positive-definite after damping; falling back per row",
-            RuntimeWarning,
-        )
-        for i in rows.tolist():
-            try:
-                s[i] = torch.linalg.solve(A[i], b[i])
-            except RuntimeError:
-                s[i] = b[i] / A[i].diagonal().clamp_min(1e-12)
+
+    def solve_good(factor, rhs):
+        if cuda:
+            return _solve_cholesky_triangular(factor, rhs)
+        return torch.cholesky_solve(rhs.unsqueeze(-1), factor).squeeze(-1)
+
+    if not bool(bad.any()):
+        return solve_good(L, b)
+
+    # Do not pass singular/failed Cholesky factors to a batched solver.
+    # Preserve the previous per-row solve / diagonal fallback for these rows.
+    rows = bad.nonzero(as_tuple=True)[0]
+    warnings.warn(
+        f"align_scales_output: {rows.numel()} of {A.shape[0]} rows are not "
+        "positive-definite after damping; falling back per row",
+        RuntimeWarning,
+    )
+    good = ~bad
+    s = torch.empty_like(b)
+    if bool(good.any()):
+        s[good] = solve_good(L[good], b[good])
+    # A failed row is exceptional. CPU single-matrix LU also avoids relying
+    # on the problematic CUDA library for that row.
+    aa, bb = A[rows].cpu(), b[rows].cpu()
+    repaired = torch.empty_like(bb)
+    for i in range(len(rows)):
+        try:
+            candidate = torch.linalg.solve(aa[i], bb[i])
+            if not bool(torch.isfinite(candidate).all()):
+                raise RuntimeError("nonfinite row solution")
+            repaired[i] = candidate
+        except RuntimeError:
+            repaired[i] = bb[i] / aa[i].diagonal().clamp_min(1e-12)
+    s[rows] = repaired.to(s.device)
     return s
 
 
@@ -1094,6 +1129,13 @@ def _group_counter_from_state(
         "kernel_mode", "strict_update", "flip_sample_size", "stats_scope", "decimation",
     }
     S, t, c, perm, salient_idx, salient_val = state
+    if kind == "ternary_v2":
+        from ..ternary_v2 import from_solver_state
+        return from_solver_state(
+            state, group=group, C=C, config=counter_kw.get("v2_config"),
+            scale_dtype=counter_kw.get("v2_scale_dtype", torch.float32),
+            seed_residual=counter_kw.get("v2_seed_residual", True),
+        )
     packed = (
         kind in packed_kinds and in_features % 4 == 0 and group % 4 == 0
     )
@@ -1321,6 +1363,11 @@ def ptq_warm_start(
     is_group = mode in {"gptq_group", "group128v3", "group"}
     if mode not in {"optimal", "gptq", "gptq_group", "group128v3", "group"}:
         raise ValueError("mode must be 'optimal', 'gptq' or 'gptq_group'")
+    if kind == "ternary_v2":
+        if not is_group or counter_kw.get("residual_alpha", 0.0) != 0.0:
+            raise ValueError("ternary_v2 requires group PTQ and strict alpha=0")
+        if counter_kw.get("decimation", 1) != 1:
+            raise ValueError("ternary_v2 has an explicit full logical-step update; no decimation")
     if not is_group:
         # Group-only controls must not leak into the legacy counter path.
         for key in ("residual_alpha", "kernel_mode", "strict_update", "flip_sample_size"):
@@ -1558,6 +1605,19 @@ def ptq_warm_start(
             parent, name = _parent_and_name(model, path)
             lin = getattr(parent, name)
             S, t, c, perm, salient_idx, salient_val = states[path]
+            if kind == "ternary_v2":
+                from ..ternary_v2 import from_solver_state
+                replacement = from_solver_state(
+                    states[path], group=group, C=C,
+                    config=counter_kw.get("v2_config"),
+                    scale_dtype=counter_kw.get("v2_scale_dtype", torch.float32),
+                    seed_residual=counter_kw.get("v2_seed_residual", True),
+                    bias=lin.bias if keep_bias else None,
+                )
+                setattr(parent, name, replacement)
+                report.swapped.append(path)
+                report.coeffs += lin.in_features * lin.out_features
+                continue
             packed_ok = want_packed and lin.in_features % 4 == 0 and group % 4 == 0
             if packed_ok:
                 kw = {k: v for k, v in counter_kw.items() if k in packed_supported}

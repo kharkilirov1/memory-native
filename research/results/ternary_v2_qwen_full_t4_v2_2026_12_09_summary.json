@@ -1,0 +1,86 @@
+{
+  "provenance": "Selected fields transcribed from the completed Kaggle v2 JSON downloaded to the user's authorized PC and re-read on 2026-12-11; this is a compact summary, not the full per-matrix artifact.",
+  "experiment": "https://www.kaggle.com/code/lirovkharki/mn-qwen2-5-full-decoder-ternary-t4-gate/2",
+  "source_commit": "a6557fa9bcf3d4ffd9d395c9fc6f0d67fbab13c0",
+  "status": "complete",
+  "quality_gate": "FAIL",
+  "device": "Tesla T4",
+  "cc": [
+    7,
+    5
+  ],
+  "torch": "2.11.0+cu130",
+  "cuda": "13.0",
+  "cuda_spd_backend": "triangular",
+  "donor": "Qwen/Qwen2.5-0.5B",
+  "donor_revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+  "donor_sha256": "88c142557820ccad55bb59756bfcfcf891de9cc6202816bd346445188a0ed342",
+  "corpus": {
+    "dataset": "Salesforce/wikitext",
+    "config": "wikitext-2-raw-v1",
+    "revision": "b08601e04326c79dfdd32d625aee71d232d685c3",
+    "fit_tokens": 4096,
+    "selection_tokens": 1024,
+    "test_input_tokens": 4096,
+    "scored_test_tokens": 4064
+  },
+  "args": {
+    "seq": 128,
+    "fit_windows": 32,
+    "select_windows": 8,
+    "test_windows": 32,
+    "layer_chunk": 4,
+    "group": 128,
+    "refine_iters": 4,
+    "neighbors": 8,
+    "rounds": 6,
+    "row_tile": 128,
+    "salient_first": 0,
+    "scale_dtype": "float16"
+  },
+  "layers": 24,
+  "target_matrices": 168,
+  "completed_layers": 24,
+  "total_parameters": 494032768,
+  "converted_weight_parameters": 357826560,
+  "converted_weight_fraction": 0.7242972190864878,
+  "original_parameter_bytes": 988065536,
+  "unconverted_parameter_bytes": 272357120,
+  "packed_decoder_bytes": 78425088,
+  "decoder_bpw": 1.7533653846153847,
+  "whole_model_tensor_bytes": 350782208,
+  "whole_model_bpw": 5.680306744349395,
+  "donor_eval": {
+    "nll": 3.187286046546275,
+    "ppl": 24.2225991494174,
+    "tokens": 4064
+  },
+  "warm_eval": {
+    "nll": 11.50376997219296,
+    "ppl": 99088.62911320703,
+    "tokens": 4064,
+    "teacher_top64_tail_kl": 7.597757234348087,
+    "teacher_top1_agreement": 0.025098425196850394
+  },
+  "sparse_eval": {
+    "nll": 11.341325174166462,
+    "ppl": 84231.57872564442,
+    "tokens": 4064,
+    "teacher_top64_tail_kl": 7.477046110498623,
+    "teacher_top1_agreement": 0.02386811023622047
+  },
+  "warm_seconds": 524.1554880260003,
+  "graph_seconds": 2.4096378399999594,
+  "search_seconds": 32.1690587829992,
+  "conversion_seconds": 570.947152931,
+  "elapsed_seconds": 620.026787533,
+  "peak_cuda_allocated_bytes": 1720004608,
+  "peak_cuda_reserved_bytes": 2074083328,
+  "peak_host_rss_bytes": 3159015424,
+  "selection_summary_from_completed_monitor": {
+    "improved_matrices": 168,
+    "mean_relative_mse_reduction_percent_approx": 2.91,
+    "scope": "selection split used by search; not independent local test or proof of language quality"
+  },
+  "note": "Both arms have the same packed size. All decoder linears quantized; embeddings/norms/output head retained. No claim of near-original Qwen4 quality."
+}

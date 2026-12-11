@@ -1,0 +1,235 @@
+{
+  "runner_commit": "f1c19636c26cd83e54cf6658c17d91bae4c5cf48",
+  "implementation_commit": "edee03115a90f10270219229119b7e0df83eabd5",
+  "device": "Windows CPU, two PyTorch threads",
+  "result": {
+    "status": "complete",
+    "scope": "real_first_layer_local_projection_only",
+    "revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+    "args": {
+      "threads": 2,
+      "per_domain": 128,
+      "rounds": 6,
+      "neighbors": 8,
+      "group": 128
+    },
+    "torch": "2.12.1+cpu",
+    "embedding_prefix_sha256": "cdc5dd46d29f2b284870478565ac441c92a69b787f0443e53f461a14e41988c6",
+    "rmsnorm_sha256": "ae3323f8a893f231da4dd8b6ab41ba9711f590ec5999e50f05f5262b0a297659",
+    "token_limit": 32768,
+    "windows": [
+      {
+        "stage": "calib",
+        "domain": "en",
+        "source": "train_en.bin",
+        "offset": 0,
+        "scan_tokens": 40000,
+        "eligible_ids": 5770,
+        "count": 128,
+        "id_sha256": "8633659c94c6c80051eae2eb52c1244881b00fe3dda6f852509626a59bc26ab7"
+      },
+      {
+        "stage": "calib",
+        "domain": "ru",
+        "source": "train_ru.bin",
+        "offset": 0,
+        "scan_tokens": 40000,
+        "eligible_ids": 942,
+        "count": 128,
+        "id_sha256": "d2aea062bef9759327e221d7cb4347853ef71c4e623305918103c875bc838755"
+      },
+      {
+        "stage": "calib",
+        "domain": "code",
+        "source": "train_code.bin",
+        "offset": 0,
+        "scan_tokens": 40000,
+        "eligible_ids": 3665,
+        "count": 128,
+        "id_sha256": "ed51f4d0b8e2bd2e2e196e7304c4c6ebf248b6edf4a219736cef9bc87f241372"
+      },
+      {
+        "stage": "calib",
+        "domain": "math",
+        "source": "train_math.bin",
+        "offset": 0,
+        "scan_tokens": 40000,
+        "eligible_ids": 2850,
+        "count": 128,
+        "id_sha256": "e47ad65b1891607fb3d6485d5f6604d3134b7e467a9cb88bf00a457e7ce8e372"
+      },
+      {
+        "stage": "search",
+        "domain": "en",
+        "source": "train_en.bin",
+        "offset": 50000,
+        "scan_tokens": 40000,
+        "eligible_ids": 5672,
+        "count": 128,
+        "id_sha256": "067cb11a808fa3eb9d913c452077b1f4efb155b969677169d64bc20e93637e2e"
+      },
+      {
+        "stage": "search",
+        "domain": "ru",
+        "source": "train_ru.bin",
+        "offset": 50000,
+        "scan_tokens": 40000,
+        "eligible_ids": 456,
+        "count": 128,
+        "id_sha256": "340d10953eab668f0560afc9bf0cbdba68e7c81567cc047449c69dabfbf88b2e"
+      },
+      {
+        "stage": "search",
+        "domain": "code",
+        "source": "train_code.bin",
+        "offset": 50000,
+        "scan_tokens": 40000,
+        "eligible_ids": 3935,
+        "count": 128,
+        "id_sha256": "8da4e8eba641eeb67427bc36aaa46cf2f4ea605436a43fe39996629acad46fef"
+      },
+      {
+        "stage": "search",
+        "domain": "math",
+        "source": "train_math.bin",
+        "offset": 50000,
+        "scan_tokens": 40000,
+        "eligible_ids": 3513,
+        "count": 128,
+        "id_sha256": "e696f89df4d486ee6e732c008c1302ec155760422a3f91fc40cc937f8fa55cb1"
+      },
+      {
+        "stage": "select",
+        "domain": "en",
+        "source": "train_en.bin",
+        "offset": 100000,
+        "scan_tokens": 40000,
+        "eligible_ids": 4948,
+        "count": 128,
+        "id_sha256": "4b8e5d3d9f9122ab9c57555610f5a8a47c9c97e4697c49c5ea636e9f46f0fa5c"
+      },
+      {
+        "stage": "select",
+        "domain": "ru",
+        "source": "train_ru.bin",
+        "offset": 100000,
+        "scan_tokens": 40000,
+        "eligible_ids": 791,
+        "count": 128,
+        "id_sha256": "890f25c720454ae8179f00749f4dcd83e14df0a015c1adae4b4ff2ee706a49f1"
+      },
+      {
+        "stage": "select",
+        "domain": "code",
+        "source": "train_code.bin",
+        "offset": 100000,
+        "scan_tokens": 40000,
+        "eligible_ids": 2991,
+        "count": 128,
+        "id_sha256": "9abb0928d341b45664bd04991fd6b8828e6442635e61e5db5217169f54151153"
+      },
+      {
+        "stage": "select",
+        "domain": "math",
+        "source": "train_math.bin",
+        "offset": 100000,
+        "scan_tokens": 40000,
+        "eligible_ids": 4281,
+        "count": 128,
+        "id_sha256": "13a6cdb3fa398e8aa821c41af28ce3eb081e35b88fb6862b778c4b8f148388c5"
+      },
+      {
+        "stage": "test",
+        "domain": "en",
+        "source": "val_en.bin",
+        "offset": 0,
+        "scan_tokens": 40000,
+        "eligible_ids": 5126,
+        "count": 128,
+        "id_sha256": "ea6f68f1c02482c5bae11986c02cd5e3881c907a17bffaf65110021ceded9cae"
+      },
+      {
+        "stage": "test",
+        "domain": "ru",
+        "source": "val_ru.bin",
+        "offset": 0,
+        "scan_tokens": 40000,
+        "eligible_ids": 550,
+        "count": 128,
+        "id_sha256": "b84f890c494f91c10084c5170b90167bcfc98f6ad9dbdca290255a3c487edbcb"
+      },
+      {
+        "stage": "test",
+        "domain": "code",
+        "source": "val_code.bin",
+        "offset": 0,
+        "scan_tokens": 40000,
+        "eligible_ids": 2609,
+        "count": 128,
+        "id_sha256": "a28ba3121a8e6a3abcc7845fad44d9184d9d42c5d084741f3155bb234c89416c"
+      },
+      {
+        "stage": "test",
+        "domain": "math",
+        "source": "val_math.bin",
+        "offset": 0,
+        "scan_tokens": 40000,
+        "eligible_ids": 3280,
+        "count": 128,
+        "id_sha256": "f8f804cd9ebc129a8dfa30fc259f86464f1c1d89671d70cea10c1f282178fad6"
+      }
+    ],
+    "matrix_results": [
+      {
+        "path": "model.layers.0.self_attn.k_proj",
+        "shape": [
+          128,
+          896
+        ],
+        "bf16_weight_sha256": "b1d27ec2e8d3022c520a44e56cb71a8f9797e2fd48558dc56681a20554367f24",
+        "bf16_bias_sha256": "c6e4d121a4c306597cf550623c35a19c3844adf802e75175144811799fd36b98",
+        "warm_test_mse": 0.01952313907890661,
+        "sparse_test_mse": 0.019277706664530648,
+        "test_ratio": 0.9874286397600305,
+        "teacher_output_energy": 1051.4020448195865,
+        "warm_nmse": 0.000018568671399394745,
+        "sparse_nmse": 0.000018335237942055338,
+        "deployment_bytes": 30720,
+        "weight_parameters": 114688,
+        "warm_seconds": 1.6343967000138946,
+        "edges": 6660,
+        "edge_fraction": 0.016610135674381483,
+        "changed_trits": 709,
+        "graph_seconds": 0.056279700016602874,
+        "search_seconds": 1.2125951999914832,
+        "selection_mse_ratio": 0.9727956579597189
+      },
+      {
+        "path": "model.layers.0.self_attn.v_proj",
+        "shape": [
+          128,
+          896
+        ],
+        "bf16_weight_sha256": "11f5e090bd52c9748baf4cd2990d0e074b3076c2ddea2cb9482b5c714a6c5bda",
+        "bf16_bias_sha256": "7a4965b66d4631d25bcd16759cfae4d20fd1cc479d93104ed0e5135608d83dfb",
+        "warm_test_mse": 0.00021914529048578117,
+        "sparse_test_mse": 0.0002174101739978145,
+        "test_ratio": 0.9920823464464127,
+        "teacher_output_energy": 0.000701578729703002,
+        "warm_nmse": 0.31236022588448703,
+        "sparse_nmse": 0.30988706583201336,
+        "deployment_bytes": 30720,
+        "weight_parameters": 114688,
+        "warm_seconds": 1.6923257000162266,
+        "edges": 6660,
+        "edge_fraction": 0.016610135674381483,
+        "changed_trits": 678,
+        "graph_seconds": 0.04757679998874664,
+        "search_seconds": 1.207108500006143,
+        "selection_mse_ratio": 0.9804078758663258
+      }
+    ],
+    "elapsed_seconds": 6.50345349998679,
+    "process_peak_working_set_bytes": 554369024
+  }
+}

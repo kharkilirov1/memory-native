@@ -1,0 +1,19 @@
+{
+  "method": "qwen-affine-int4-int8-v1",
+  "model": "Qwen/Qwen2.5-0.5B",
+  "revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+  "dataset": "Salesforce/wikitext",
+  "dataset_config": "wikitext-2-raw-v1",
+  "dataset_revision": "b08601e04326c79dfdd32d625aee71d232d685c3",
+  "decoder_matrices": 168,
+  "decoder_bytes": 212514816,
+  "model_bytes": 349041152,
+  "decoder_bpw": 4.7512362637362635,
+  "model_bpw": 5.652113375605078,
+  "validation": {"scored_tokens": 4064, "donor_ppl": 24.227524597715142, "ppl": 27.53625012997739},
+  "test": {"scored_tokens": 4064, "donor_ppl": 33.703951494417076, "ppl": 37.780863453622665},
+  "checkpoint_sha256": "a4ce227618aecb83d9d086fcbf4a03298dce79e325912a049e095cf19ec997e6",
+  "device": "NVIDIA GeForce RTX 3060",
+  "torch": "2.11.0+cu128",
+  "reload_validation_ppl": 27.53625012997739
+}

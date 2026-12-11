@@ -36,7 +36,7 @@ import torch
 import torch.nn.functional as F
 import torch.nn as nn
 
-from .ptq import solve_group_state
+from .ptq import _solve_cholesky_triangular, solve_group_state
 
 __all__ = ["asym_target_weights", "collect_asym_stats", "asym_solve_states"]
 
@@ -67,7 +67,8 @@ def asym_target_weights(w: torch.Tensor, H_q: torch.Tensor, G: torch.Tensor, *,
     H += torch.eye(H.shape[0], device=H.device, dtype=H.dtype) * damp
     L = torch.linalg.cholesky(H)
     R = (G.to(torch.float32) - H_q.detach().to(torch.float32)) @ W.t()
-    Wt = W + torch.cholesky_solve(R, L).t()
+    correction = _solve_cholesky_triangular(L, R) if L.is_cuda else torch.cholesky_solve(R, L)
+    Wt = W + correction.t()
     if dead.any():
         Wt[:, dead] = W[:, dead]
     if strength != 1.0:

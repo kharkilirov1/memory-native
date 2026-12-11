@@ -1,0 +1,82 @@
+{
+  "byte_cap": 152568832,
+  "checkpoint_reloaded": {
+    "block_relative_mse": 0.021305877268569053,
+    "routed_mixture_relative_mse": 0.1193897136917819
+  },
+  "dataset_revision": "b08601e04326c79dfdd32d625aee71d232d685c3",
+  "elapsed_seconds": 37.24366779999946,
+  "expert_recovery_rank": 3,
+  "fit_tokens": 2048,
+  "heldout": {
+    "bytes": 732610,
+    "sha256": "5f1bea067869d04849c0f975a2b29c4ff47d867f484f5010ea5e861eab246d91"
+  },
+  "heldout_tokens": 1024,
+  "heldout_window_offset": 4,
+  "layer": 0,
+  "model": "Qwen/Qwen4-35B-A3B",
+  "results": {
+    "affine_int4_control": {
+      "block_relative_mse": 0.0007343270206840747,
+      "routed_mixture_relative_mse": 0.004141345776949926,
+      "source": {
+        "bytes": 478578327,
+        "sha256": "7d0c0e4383618e0ee38ef0a9e36a86f036955ce8a743bebc6a149aa8f97ffdc2"
+      }
+    },
+    "checkpoint": {
+      "bytes": 155785767,
+      "sha256": "b772de0223151e9d52e61389199425b608970be929c6e74ccf4162cd62d13f81"
+    },
+    "mixed_8": {
+      "block_relative_mse": 0.02485763065636162,
+      "experts_by_mode": {
+        "5": 171,
+        "8": 85
+      },
+      "packed_bytes": 152474112,
+      "routed_mixture_relative_mse": 0.15975691449983723,
+      "selection_loss": 412.13822944276035
+    },
+    "mixed_affine": {
+      "block_relative_mse": 0.04237365569631908,
+      "experts_by_mode": {
+        "5": 238,
+        "affine": 18
+      },
+      "packed_bytes": 152064512,
+      "routed_mixture_relative_mse": 0.23752673112919476,
+      "selection_loss": 626.0500588845462
+    },
+    "mixed_with_expert_and_shared_recovery": {
+      "block_relative_mse": 0.021305877268569053,
+      "corrected_experts": 117,
+      "expert_recovery_bytes": 2875392,
+      "packed_bytes": 155415040,
+      "routed_mixture_relative_mse": 0.1193897136917819,
+      "shared_recovery_bytes": 65536
+    },
+    "mixed_with_expert_recovery": {
+      "block_relative_mse": 0.021676174992526838,
+      "corrected_experts": 117,
+      "expert_recovery_bytes": 2875392,
+      "packed_bytes": 155349504,
+      "routed_mixture_relative_mse": 0.12336362402152992,
+      "shared_recovery_bytes": 0
+    },
+    "uniform_vector": {
+      "block_relative_mse": 0.048383085923559506,
+      "experts_by_mode": {
+        "6": 256
+      },
+      "packed_bytes": 152568832,
+      "routed_mixture_relative_mse": 0.29870360497501497,
+      "selection_loss": 791.9557806935627
+    }
+  },
+  "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "selected_on_calibration": "mixed_8",
+  "selection_tokens": 1024,
+  "status": "complete"
+}

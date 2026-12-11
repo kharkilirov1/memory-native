@@ -1,0 +1,536 @@
+{
+  "runner_commit": "d22404d9b3aa203b76af96d133f2d98076d95b41",
+  "implementation_commit": "edee03115a90f10270219229119b7e0df83eabd5",
+  "device": "Windows CPU, PyTorch one thread",
+  "command": "python research/experiments/ternary_v2_pair_screen_gate.py --widths 128,512 --seeds 2 --neighbors 8 --steps 120 --output result.json",
+  "result": {
+    "status": "synthetic_only",
+    "torch": "2.12.1+cpu",
+    "mechanism_tests": {
+      "random_stationary_rows": 48,
+      "analytic_pair_cost": -0.04
+    },
+    "cases": [
+      {
+        "seed": 0,
+        "width": 128,
+        "k": 8,
+        "rounds": 22,
+        "row_count": 8,
+        "verified_sparse_stationary_rows": 8,
+        "full_pair_stationary_rows": 3,
+        "missed_improvements": 5,
+        "screen_seconds": 0.08874620002461597,
+        "full_graph_and_check_seconds": 0.0497907999670133,
+        "screened_fraction": 0.2244065773770057,
+        "rows": [
+          {
+            "eligible": true,
+            "candidate_count": 2755,
+            "omitted_count": 7541,
+            "best_omitted_cost": -0.00375066560959203,
+            "move": [
+              99,
+              121,
+              0,
+              1
+            ],
+            "row": 0,
+            "retained_best": 0,
+            "full_best": -0.00375066560959203,
+            "pair_stationary": false
+          },
+          {
+            "eligible": true,
+            "candidate_count": 1073,
+            "omitted_count": 7541,
+            "best_omitted_cost": -0.0027562387704410246,
+            "move": [
+              116,
+              126,
+              0,
+              -1
+            ],
+            "row": 1,
+            "retained_best": 0,
+            "full_best": -0.0027562387704410246,
+            "pair_stationary": false
+          },
+          {
+            "eligible": true,
+            "candidate_count": 770,
+            "omitted_count": 7541,
+            "best_omitted_cost": -0.00011488323297075345,
+            "move": [
+              120,
+              121,
+              0,
+              0
+            ],
+            "row": 2,
+            "retained_best": 0,
+            "full_best": -0.00011488323297075345,
+            "pair_stationary": false
+          },
+          {
+            "eligible": true,
+            "candidate_count": 2878,
+            "omitted_count": 7541,
+            "best_omitted_cost": 0,
+            "move": null,
+            "row": 3,
+            "retained_best": 0,
+            "full_best": 0,
+            "pair_stationary": true
+          },
+          {
+            "eligible": true,
+            "candidate_count": 964,
+            "omitted_count": 7541,
+            "best_omitted_cost": -0.0022331718595825847,
+            "move": [
+              106,
+              118,
+              0,
+              -1
+            ],
+            "row": 4,
+            "retained_best": 0,
+            "full_best": -0.0022331718595825847,
+            "pair_stationary": false
+          },
+          {
+            "eligible": true,
+            "candidate_count": 1642,
+            "omitted_count": 7541,
+            "best_omitted_cost": 0,
+            "move": null,
+            "row": 5,
+            "retained_best": 0,
+            "full_best": 0,
+            "pair_stationary": true
+          },
+          {
+            "eligible": true,
+            "candidate_count": 1414,
+            "omitted_count": 7541,
+            "best_omitted_cost": -0.001315571046820875,
+            "move": [
+              120,
+              121,
+              1,
+              1
+            ],
+            "row": 6,
+            "retained_best": 0,
+            "full_best": -0.001315571046820875,
+            "pair_stationary": false
+          },
+          {
+            "eligible": true,
+            "candidate_count": 2042,
+            "omitted_count": 7541,
+            "best_omitted_cost": 0,
+            "move": null,
+            "row": 7,
+            "retained_best": 0,
+            "full_best": 0,
+            "pair_stationary": true
+          }
+        ]
+      },
+      {
+        "seed": 1,
+        "width": 128,
+        "k": 8,
+        "rounds": 23,
+        "row_count": 8,
+        "verified_sparse_stationary_rows": 8,
+        "full_pair_stationary_rows": 4,
+        "missed_improvements": 4,
+        "screen_seconds": 0.07153239997569472,
+        "full_graph_and_check_seconds": 0.04885910003213212,
+        "screened_fraction": 0.1617461477151966,
+        "rows": [
+          {
+            "eligible": true,
+            "candidate_count": 1973,
+            "omitted_count": 7528,
+            "best_omitted_cost": -0.00201068926897437,
+            "move": [
+              96,
+              121,
+              -1,
+              0
+            ],
+            "row": 0,
+            "retained_best": 0,
+            "full_best": -0.00201068926897437,
+            "pair_stationary": false
+          },
+          {
+            "eligible": true,
+            "candidate_count": 636,
+            "omitted_count": 7528,
+            "best_omitted_cost": -0.000003485578841415024,
+            "move": [
+              87,
+              93,
+              -1,
+              0
+            ],
+            "row": 1,
+            "retained_best": 0,
+            "full_best": -0.000003485578841415024,
+            "pair_stationary": false
+          },
+          {
+            "eligible": true,
+            "candidate_count": 1066,
+            "omitted_count": 7528,
+            "best_omitted_cost": 0,
+            "move": null,
+            "row": 2,
+            "retained_best": 0,
+            "full_best": 0,
+            "pair_stationary": true
+          },
+          {
+            "eligible": true,
+            "candidate_count": 1770,
+            "omitted_count": 7528,
+            "best_omitted_cost": 0,
+            "move": null,
+            "row": 3,
+            "retained_best": 0,
+            "full_best": 0,
+            "pair_stationary": true
+          },
+          {
+            "eligible": true,
+            "candidate_count": 889,
+            "omitted_count": 7528,
+            "best_omitted_cost": 0,
+            "move": null,
+            "row": 4,
+            "retained_best": 0,
+            "full_best": 0,
+            "pair_stationary": true
+          },
+          {
+            "eligible": true,
+            "candidate_count": 1003,
+            "omitted_count": 7528,
+            "best_omitted_cost": -0.0046453591218828735,
+            "move": [
+              38,
+              71,
+              1,
+              1
+            ],
+            "row": 5,
+            "retained_best": 0,
+            "full_best": -0.0046453591218828735,
+            "pair_stationary": false
+          },
+          {
+            "eligible": true,
+            "candidate_count": 1012,
+            "omitted_count": 7528,
+            "best_omitted_cost": -0.002004029339207696,
+            "move": [
+              88,
+              118,
+              1,
+              0
+            ],
+            "row": 6,
+            "retained_best": 0,
+            "full_best": -0.002004029339207696,
+            "pair_stationary": false
+          },
+          {
+            "eligible": true,
+            "candidate_count": 1392,
+            "omitted_count": 7528,
+            "best_omitted_cost": 0,
+            "move": null,
+            "row": 7,
+            "retained_best": 0,
+            "full_best": 0,
+            "pair_stationary": true
+          }
+        ]
+      },
+      {
+        "seed": 0,
+        "width": 512,
+        "k": 8,
+        "rounds": 74,
+        "row_count": 8,
+        "verified_sparse_stationary_rows": 8,
+        "full_pair_stationary_rows": 4,
+        "missed_improvements": 4,
+        "screen_seconds": 3.2370085999718867,
+        "full_graph_and_check_seconds": 2.0974184999940917,
+        "screened_fraction": 0.204299746169179,
+        "rows": [
+          {
+            "eligible": true,
+            "candidate_count": 27664,
+            "omitted_count": 128432,
+            "best_omitted_cost": 0,
+            "move": null,
+            "row": 0,
+            "retained_best": 0,
+            "full_best": 0,
+            "pair_stationary": true
+          },
+          {
+            "eligible": true,
+            "candidate_count": 28351,
+            "omitted_count": 128432,
+            "best_omitted_cost": 0,
+            "move": null,
+            "row": 1,
+            "retained_best": 0,
+            "full_best": 0,
+            "pair_stationary": true
+          },
+          {
+            "eligible": true,
+            "candidate_count": 22008,
+            "omitted_count": 128432,
+            "best_omitted_cost": -0.0016484653086983013,
+            "move": [
+              471,
+              502,
+              0,
+              0
+            ],
+            "row": 2,
+            "retained_best": 0,
+            "full_best": -0.0016484653086983013,
+            "pair_stationary": false
+          },
+          {
+            "eligible": true,
+            "candidate_count": 21115,
+            "omitted_count": 128432,
+            "best_omitted_cost": -0.002825276737218191,
+            "move": [
+              429,
+              445,
+              0,
+              0
+            ],
+            "row": 3,
+            "retained_best": 0,
+            "full_best": -0.002825276737218191,
+            "pair_stationary": false
+          },
+          {
+            "eligible": true,
+            "candidate_count": 28930,
+            "omitted_count": 128432,
+            "best_omitted_cost": -0.0013203316942706836,
+            "move": [
+              312,
+              502,
+              0,
+              0
+            ],
+            "row": 4,
+            "retained_best": 0,
+            "full_best": -0.0013203316942706836,
+            "pair_stationary": false
+          },
+          {
+            "eligible": true,
+            "candidate_count": 23497,
+            "omitted_count": 128432,
+            "best_omitted_cost": -0.002868929768402747,
+            "move": [
+              454,
+              476,
+              0,
+              0
+            ],
+            "row": 5,
+            "retained_best": 0,
+            "full_best": -0.002868929768402747,
+            "pair_stationary": false
+          },
+          {
+            "eligible": true,
+            "candidate_count": 31352,
+            "omitted_count": 128432,
+            "best_omitted_cost": 0,
+            "move": null,
+            "row": 6,
+            "retained_best": 0,
+            "full_best": 0,
+            "pair_stationary": true
+          },
+          {
+            "eligible": true,
+            "candidate_count": 26992,
+            "omitted_count": 128432,
+            "best_omitted_cost": 0,
+            "move": null,
+            "row": 7,
+            "retained_best": 0,
+            "full_best": 0,
+            "pair_stationary": true
+          }
+        ]
+      },
+      {
+        "seed": 1,
+        "width": 512,
+        "k": 8,
+        "rounds": 72,
+        "row_count": 8,
+        "verified_sparse_stationary_rows": 8,
+        "full_pair_stationary_rows": 3,
+        "missed_improvements": 5,
+        "screen_seconds": 2.9862380999838933,
+        "full_graph_and_check_seconds": 2.073539900011383,
+        "screened_fraction": 0.18804633802707268,
+        "rows": [
+          {
+            "eligible": true,
+            "candidate_count": 19585,
+            "omitted_count": 128469,
+            "best_omitted_cost": 0,
+            "move": null,
+            "row": 0,
+            "retained_best": 0,
+            "full_best": 0,
+            "pair_stationary": true
+          },
+          {
+            "eligible": true,
+            "candidate_count": 28097,
+            "omitted_count": 128469,
+            "best_omitted_cost": -0.000964313170554499,
+            "move": [
+              426,
+              452,
+              -1,
+              1
+            ],
+            "row": 1,
+            "retained_best": 0,
+            "full_best": -0.000964313170554499,
+            "pair_stationary": false
+          },
+          {
+            "eligible": true,
+            "candidate_count": 26047,
+            "omitted_count": 128469,
+            "best_omitted_cost": 0,
+            "move": null,
+            "row": 2,
+            "retained_best": 0,
+            "full_best": 0,
+            "pair_stationary": true
+          },
+          {
+            "eligible": true,
+            "candidate_count": 27457,
+            "omitted_count": 128469,
+            "best_omitted_cost": -0.00019923937188264657,
+            "move": [
+              388,
+              465,
+              0,
+              0
+            ],
+            "row": 3,
+            "retained_best": 0,
+            "full_best": -0.00019923937188264657,
+            "pair_stationary": false
+          },
+          {
+            "eligible": true,
+            "candidate_count": 21505,
+            "omitted_count": 128469,
+            "best_omitted_cost": -0.003612142929318801,
+            "move": [
+              453,
+              494,
+              -1,
+              -1
+            ],
+            "row": 4,
+            "retained_best": 0,
+            "full_best": -0.003612142929318801,
+            "pair_stationary": false
+          },
+          {
+            "eligible": true,
+            "candidate_count": 24260,
+            "omitted_count": 128469,
+            "best_omitted_cost": -0.0008847667392405979,
+            "move": [
+              442,
+              462,
+              0,
+              0
+            ],
+            "row": 5,
+            "retained_best": 0,
+            "full_best": -0.0008847667392405979,
+            "pair_stationary": false
+          },
+          {
+            "eligible": true,
+            "candidate_count": 26386,
+            "omitted_count": 128469,
+            "best_omitted_cost": 0,
+            "move": null,
+            "row": 6,
+            "retained_best": 0,
+            "full_best": 0,
+            "pair_stationary": true
+          },
+          {
+            "eligible": true,
+            "candidate_count": 19928,
+            "omitted_count": 128469,
+            "best_omitted_cost": -0.002661894827257552,
+            "move": [
+              20,
+              251,
+              0,
+              0
+            ],
+            "row": 7,
+            "retained_best": 0,
+            "full_best": -0.002661894827257552,
+            "pair_stationary": false
+          }
+        ]
+      }
+    ],
+    "summary": {
+      "128": {
+        "verified_rows": 16,
+        "pair_stationary_rows": 7,
+        "missed_improvements": 9,
+        "screened_fraction": 0.19310339106775498,
+        "mean_screen_seconds": 0.08013930000015534,
+        "mean_full_graph_and_check_seconds": 0.04932494999957271
+      },
+      "512": {
+        "verified_rows": 16,
+        "pair_stationary_rows": 7,
+        "missed_improvements": 9,
+        "screened_fraction": 0.1961718716548398,
+        "mean_screen_seconds": 3.11162334997789,
+        "mean_full_graph_and_check_seconds": 2.0854792000027373
+      }
+    }
+  }
+}
