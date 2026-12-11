@@ -99,10 +99,13 @@ if __name__=="__main__":
     import argparse, json
     p=argparse.ArgumentParser()
     p.add_argument("--backend",choices=("triangular","cpu"),required=True)
+    p.add_argument("--allow-other-cuda",action="store_true")
     a=p.parse_args()
     assert torch.cuda.is_available()
-    assert torch.cuda.get_device_capability(0)==(7,5)
-    assert "T4" in torch.cuda.get_device_name(0)
+    if not a.allow_other_cuda:
+        assert torch.cuda.get_device_capability(0)==(7,5)
+        assert "T4" in torch.cuda.get_device_name(0)
+    print("GPU",torch.cuda.get_device_name(0),torch.cuda.get_device_capability(0),flush=True)
     os.environ["MEMORY_NATIVE_CUDA_SPD"]=a.backend
     torch.set_num_threads(2)
     torch.set_float32_matmul_precision("highest")
