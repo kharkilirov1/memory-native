@@ -15,7 +15,6 @@ import json
 import math
 import os
 from pathlib import Path
-import resource
 import time
 import torch
 from torch.nn import functional as F
@@ -31,6 +30,32 @@ REV="060db6499f32faf8b98477b0a26969ef7d8b9987"
 DONOR_SHA="88c142557820ccad55bb59756bfcfcf891de9cc6202816bd346445188a0ed342"
 DATA="Salesforce/wikitext"
 CONFIG="wikitext-2-raw-v1"
+
+def peak_host_rss_bytes():
+    """Peak resident/working-set bytes on Linux and Windows."""
+    if os.name == "nt":
+        import ctypes
+        from ctypes import wintypes
+        class Counters(ctypes.Structure):
+            _fields_ = [("cb", wintypes.DWORD), ("PageFaultCount", wintypes.DWORD)] + [
+                (name, ctypes.c_size_t) for name in
+                ("PeakWorkingSetSize", "WorkingSetSize", "QuotaPeakPagedPoolUsage",
+                 "QuotaPagedPoolUsage", "QuotaPeakNonPagedPoolUsage",
+                 "QuotaNonPagedPoolUsage", "PagefileUsage", "PeakPagefileUsage")]
+        counters = Counters()
+        counters.cb = ctypes.sizeof(counters)
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+        psapi = ctypes.WinDLL("psapi", use_last_error=True)
+        psapi.GetProcessMemoryInfo.argtypes = [wintypes.HANDLE, ctypes.POINTER(Counters), wintypes.DWORD]
+        psapi.GetProcessMemoryInfo.restype = wintypes.BOOL
+        if not psapi.GetProcessMemoryInfo(kernel32.GetCurrentProcess(), ctypes.byref(counters), counters.cb):
+            raise OSError(ctypes.get_last_error())
+        return int(counters.PeakWorkingSetSize)
+    import resource
+    import sys
+    return int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss) * (1 if sys.platform == "darwin" else 1024)
+
 
 def log(message):
     print(message,flush=True)
@@ -168,6 +193,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--output-dir",required=True)
     p.add_argument("--device",default="cuda:0")
+    p.add_argument("--allow-other-cuda",action="store_true",help="Opt in to an NVIDIA GPU other than T4; report timings separately")
     p.add_argument("--model-path")
     p.add_argument("--data-revision")
     p.add_argument("--seq",type=int,default=128)
@@ -189,8 +215,8 @@ def main():
     device=torch.device(a.device)
     if device.type!="cuda" or not torch.cuda.is_available():raise RuntimeError("CUDA required")
     torch.cuda.set_device(device)
-    if "T4" not in torch.cuda.get_device_name(device) or torch.cuda.get_device_capability(device)!=(7,5):
-        raise RuntimeError("this gate requires one Tesla T4")
+    if not a.allow_other_cuda and ("T4" not in torch.cuda.get_device_name(device) or torch.cuda.get_device_capability(device)!=(7,5)):
+        raise RuntimeError("T4 required by default; use --allow-other-cuda for a separately labelled local NVIDIA experiment")
     torch.set_num_threads(2)
     torch.set_float32_matmul_precision("highest")
     torch.backends.cuda.matmul.allow_tf32=False
@@ -313,7 +339,7 @@ def main():
         result.update(status="complete",stage="complete",elapsed_seconds=time.perf_counter()-start,
             peak_cuda_allocated_bytes=torch.cuda.max_memory_allocated(device),
             peak_cuda_reserved_bytes=torch.cuda.max_memory_reserved(device),
-            peak_host_rss_bytes=int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)*1024)
+            peak_host_rss_bytes=peak_host_rss_bytes())
         atomic_json(result_path,result)
         log("COMPLETE "+json.dumps({k:result[k] for k in ("decoder_bpw","whole_model_bpw","warm_seconds","search_seconds","conversion_seconds","peak_cuda_allocated_bytes")}))
     except BaseException as exc:
