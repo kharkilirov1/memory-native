@@ -17,6 +17,76 @@ from .ternary_v2 import (TernaryV2Linear, PackedTernaryLinear, unpack_ternary,
                          step_ternary, cosine_lr, _round)
 
 
+class TernaryV2ScaleLinear(nn.Module):
+    """Train existing group scales while keeping the strict trits and metadata fixed."""
+
+    def __init__(self, layer: PackedTernaryLinear):
+        super().__init__()
+        self.base = layer
+        self.log_gain = nn.Parameter(torch.zeros_like(layer.scales, dtype=torch.float32))
+        inverse = torch.argsort(layer.perm.long())
+        self.register_buffer("group_index", inverse // layer.group, persistent=False)
+        trits = unpack_ternary(layer.packed, layer.in_features)[:, inverse]
+        self.register_buffer("trits", trits, persistent=False)
+
+    def storage_scales(self):
+        dtype = self.base.scales.dtype
+        limits = torch.finfo(dtype)
+        min_subnormal = limits.tiny * limits.eps
+        scales = self.base.scales.float() * self.log_gain.exp()
+        return scales.clamp(min_subnormal, limits.max).to(dtype)
+
+    def forward_codes(self, x, codes):
+        scales = self.storage_scales().to(x.dtype)
+        weight = codes * scales[:, self.group_index]
+        if self.base.salient_idx.numel():
+            weight.flatten()[self.base.salient_idx.long()] = self.base.salient_val.to(x.dtype)
+        bias = None if self.base.bias is None else self.base.bias.to(x.dtype)
+        return F.linear(x, weight, bias)
+
+    def forward(self, x):
+        return self.forward_codes(x, self.trits.to(x.dtype))
+
+    @torch.no_grad()
+    def export(self):
+        state = self.base.deployment_state()
+        state["tensors"]["scales"] = self.storage_scales().cpu()
+        return PackedTernaryLinear.from_deployment_state(state, device=self.log_gain.device)
+
+
+class TernaryV2JointQATLinear(TernaryV2ScaleLinear):
+    """Learn both strict trits and stored scales with a straight-through gradient."""
+
+    def __init__(self, layer: PackedTernaryLinear, donor_weight: torch.Tensor):
+        super().__init__(layer)
+        if donor_weight.shape != self.trits.shape:
+            raise ValueError("donor matrix shape does not match the packed layer")
+        codes = self.trits.float()
+        with torch.no_grad():
+            original_scales = layer.scales.float()[:, self.group_index]
+            residual = donor_weight.to(codes) / original_scales - codes
+            # Start inside each existing trit's quantization cell.
+            latent = codes + residual.clamp_(-0.35, 0.35)
+        self.latent = nn.Parameter(latent)
+        del self.trits
+
+    def hard_codes(self):
+        return self.latent.detach().round().clamp_(-1, 1)
+
+    def forward(self, x):
+        latent = self.latent.to(x.dtype)
+        codes = self.hard_codes().to(x.dtype) + (latent - latent.detach())
+        return self.forward_codes(x, codes)
+
+    @torch.no_grad()
+    def export(self):
+        return PackedTernaryLinear(
+            self.hard_codes(), self.storage_scales(), self.base.group, perm=self.base.perm,
+            salient_idx=self.base.salient_idx, salient_val=self.base.salient_val,
+            bias=self.base.bias, scale_dtype=self.base.scales.dtype,
+        )
+
+
 class TernaryV2QATLinear(PackedTernaryLinear):
     """Matched warm-start conventional FP32 latent / AdamW STE control."""
     def __init__(self, layer):

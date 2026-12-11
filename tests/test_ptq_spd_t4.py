@@ -5,6 +5,7 @@ import warnings
 import pytest
 import torch
 
+from memory_native.donor.asym import asym_target_weights
 from memory_native.donor.ptq import (
     _solve_cholesky_triangular, _solve_spd_batch, align_scales_output,
 )
@@ -43,6 +44,34 @@ def test_triangular_cpu_matches_double_reference(rows, groups):
     A, b = fixture(rows, groups)
     got = _solve_cholesky_triangular(torch.linalg.cholesky(A), b)
     check_solution(A, b, got, reference(A, b))
+
+
+@pytest.mark.parametrize("device", ["cpu", pytest.param("cuda", marks=pytest.mark.skipif(
+    not torch.cuda.is_available(), reason="CUDA unavailable"))])
+def test_triangular_matrix_rhs_for_asymmetric_targets(device):
+    A, _ = fixture(1, 16)
+    A = A[0]
+    rhs = torch.randn(16, 9, generator=torch.Generator().manual_seed(12))
+    expected = torch.linalg.solve(A.double(), rhs.double()).float()
+    L = torch.linalg.cholesky(A.to(device))
+    torch.testing.assert_close(_solve_cholesky_triangular(L, rhs.to(device)).cpu(), expected)
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA unavailable")
+def test_asymmetric_cuda_targets_do_not_use_potrs(monkeypatch):
+    rng = torch.Generator().manual_seed(14)
+    student = torch.randn(128, 16, generator=rng)
+    teacher = student + 0.1 * torch.randn(128, 16, generator=rng)
+    weight = torch.randn(9, 16, generator=rng)
+    gram, cross = student.T @ student, student.T @ teacher
+    expected = asym_target_weights(weight, gram, cross, strength=0.15)
+
+    def forbid_potrs(*args, **kwargs):
+        raise AssertionError("asymmetric CUDA calibration must avoid potrs")
+
+    monkeypatch.setattr(torch, "cholesky_solve", forbid_potrs)
+    result = asym_target_weights(weight.cuda(), gram.cuda(), cross.cuda(), strength=0.15)
+    torch.testing.assert_close(result.cpu(), expected)
 
 
 @pytest.mark.parametrize("backend", ["triangular", "cpu"])

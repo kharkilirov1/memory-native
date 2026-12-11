@@ -1,6 +1,79 @@
 # Start here — Qwen4 low-bit conversion research (2026-12-11)
 
-**Goal:** recover the original model's actual language/reasoning quality at very low bit rate, ultimately for Qwen4-35B-A3B. Target roughly 7–8 GB for the main model, with its large additional Engram/per-layer embedding separate. This target is **not yet achieved**. Do not trade accuracy for an impressive compression number. Do not confuse this project with Polaris-Stream inference speed, KV-cache compression, or MX6 pretraining.
+The [affine INT4 / INT8 reference recipe](QWEN_AFFINE_INT4_INT8_RECIPE.md) now
+records the measured dense Qwen2.5-0.5B result and the separate Qwen4 MoE
+calibration and storage requirements.
+
+The active Qwen4 cap is 8,000,000,000 bytes for the main text model including
+MTP. Engram/PLE and vision are separate. The
+[`qwen4_main_budget.py`](../research/experiments/qwen4_main_budget.py) header
+audit estimates 7,727,472,296 bytes for the mixed vector candidate before
+recovery and container overhead. The original INT4/INT8 stream projects
+45.2 GB across all components. The target research path now uses
+[`qwen4_vector_budget_gate.py`](../research/experiments/qwen4_vector_budget_gate.py)
+to measure budget-matched precision allocation and routed recovery before
+expanding beyond block 0.
+
+The [budget ledger](../research/results/qwen4_main_8gb_budget.json) reserves
+8 MiB of container overhead. It places an upper estimate of 7,996,497,576
+bytes on the main model if rank-3 expert and rank-8 shared corrections were
+stored for all 41 routed banks, including MTP. Apply mixed precision within
+each bank's original vector cap and keep the router and small tensors in
+their original representation. Keep one verified BF16 source shard in the
+streaming staging area and release it only after its packed records and
+journal have passed integrity checks.
+
+The [block-0 gate](../research/results/qwen4_layer0_8gb_evaluation.json) covers
+all 256 native BF16 experts and 1,024 held-out WikiText-2 tokens. The expert
+bank with mixed vector precision and both corrections uses 155,415,040
+tensor bytes. Relative MSE on the complete decoder block was 2.1306% for
+this bank and 0.07343% for the affine INT4 control on the same windows.
+The complete main checkpoint has since been assembled and integrity-checked.
+The [full conversion result](../research/results/qwen4_main_8gb_full_conversion.json)
+records **7,740,518,298 bytes**, 42 verified groups, 1,005 original tensor
+entries and 10,496 routed experts including MTP. The
+[packed-model WikiText-2 score](../research/results/qwen4_main_8gb_ppl.json)
+is **139.64 PPL** at 128-token context, with mean NLL 4.9391 over 4,064
+next-token targets in the test split. The run used the original BF16 Engram
+rows on an RTX 3060. A paired score for the original BF16 backbone is pending.
+
+[`qwen4_convert_main_8gb.py`](../research/experiments/qwen4_convert_main_8gb.py)
+builds the main checkpoint over 40 text blocks, the MTP tensors and the text
+endpoints. It reuses the measured layer-0 routed bank. The other expert banks
+allocate vector precision by BF16 weight reconstruction error. Their manifest
+records that choice and their coverage, so a later activation-based recovery
+run can distinguish them from layer 0. The converter downloads only the official
+byte spans it needs. It can stage the following group while the current one is
+being packed. It deletes each group's temporary ranges after confirming and
+journaling its packed record. It checks the size cap before committing each
+group and on completion.
+
+Run the converter with `--metadata-dir`, `--staging-dir`, `--output-dir` and
+`--layer0-bank`. Reuse those paths when resuming. The main directory’s
+`manifest.json` is the completion record. The full text evaluation entry point
+is [`qwen4_main_8gb_runtime.py`](../research/experiments/qwen4_main_8gb_runtime.py).
+It needs the compatible separate BF16 Engram shards in `--engram-dir` and can
+run with one decoder block resident on GPU. All MTP tensors are stored in the
+checkpoint. The text evaluation runs the ordinary next-token forward path.
+[`qwen4_sparse_engram_ppl.py`](../research/experiments/qwen4_sparse_engram_ppl.py)
+can run the same evaluation by fetching only the official BF16 Engram rows
+accessed by the selected test windows. The 32-window run queried 47,664 unique
+rows and fetched 122,089,472 bytes of official ranges for the local row cache.
+
+The first recovery run used the 64-transcript corpus built by
+[`qwen4_strata_corpus.py`](../research/experiments/qwen4_strata_corpus.py).
+It contains complete verified math, code and science traces from Mixture of
+Thoughts and scored Russian conversations from Saiga. The corpus has 73,026
+Qwen token IDs. The
+[`qwen4_strata_block_recovery.py`](../research/experiments/qwen4_strata_block_recovery.py)
+experiment fit a rank-64 first-block correction on 48 windows and selected the
+step on 16 different windows. The 2,097,380-byte correction improved the
+selection reconstruction error by 28.9%. With the correction loaded, the
+same 4,064 WikiText-2 targets produced PPL **108.87** instead of **139.64**.
+The first-block correction uses native BF16 activations. Offline output
+distillation uses the separate Strata top-64 cache.
+
+**Goal:** recover the original language and reasoning quality of Qwen4-35B-A3B within 7–8 GB for the main model. The separate Engram/per-layer embedding has its own storage budget. The main checkpoint now fits the storage limit. The remaining quality gate is an end-to-end comparison with the original model.
 
 ## Current state (read before running)
 

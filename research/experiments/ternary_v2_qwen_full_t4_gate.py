@@ -82,11 +82,13 @@ def token_windows(ds,tokenizer,lo,hi,count,seq):
     if len(ids)<need:raise ValueError("not enough public corpus tokens")
     return [torch.tensor(ids[i:i+seq],dtype=torch.long).view(1,-1) for i in range(0,need,seq)]
 
-def make_splits(tokenizer,a):
+def make_splits(tokenizer,a, *, corpus=None):
     from datasets import load_dataset
     from huggingface_hub import HfApi
+    if corpus is not None and not a.data_revision:
+        raise ValueError("a local corpus requires the corresponding dataset revision")
     revision=a.data_revision or HfApi().dataset_info(DATA,timeout=30).sha
-    d=load_dataset(DATA,CONFIG,revision=revision)
+    d=load_dataset(DATA,CONFIG,revision=revision) if corpus is None else corpus
     train,valid=d["train"],d["validation"]
     splits={
       "fit":token_windows(train,tokenizer,0,len(train)//4,a.fit_windows,a.seq),

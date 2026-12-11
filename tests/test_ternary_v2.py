@@ -234,7 +234,8 @@ def test_swiglu_one_expert():
 
 
 from memory_native.ternary_v2_kd import (
-    TernaryV2QATLinear, cache_teacher_batch, cached_kl, build_teacher_cache,
+    TernaryV2JointQATLinear, TernaryV2QATLinear, TernaryV2ScaleLinear,
+    cache_teacher_batch, cached_kl, build_teacher_cache,
     evaluate_nll, recover_kd, deployment_payload, load_deployment,
     use_qat_control, configure_ternary_streams,
 )
@@ -266,6 +267,54 @@ def test_qat_warm_parity_and_export():
     with torch.no_grad():
         q.latent[1,0]=1.
     assert torch.equal(q(x),q.export()(x))
+
+
+def test_scale_recovery_changes_only_exported_fp16_scales():
+    packed = PackedTernaryLinear(
+        torch.tensor([[-1, 0, 1, 0, -1], [1, 0, -1, 0, 1]]),
+        torch.tensor([[0.3, 0.4], [0.2, 0.1]]), group=3,
+        perm=torch.tensor([4, 2, 0, 3, 1]), salient_idx=torch.tensor([3]),
+        salient_val=torch.tensor([0.2]), bias=torch.tensor([0.1, -0.1]),
+    )
+    baseline = packed.deployment_state()["tensors"]
+    tuning = TernaryV2ScaleLinear(packed)
+    x = torch.ones(2, 5, dtype=torch.float16)
+    assert torch.equal(tuning(x), packed(x))
+    tuning(x).sum().backward()
+    assert tuning.log_gain.grad is not None and tuning.log_gain.grad.abs().sum() > 0
+    with torch.no_grad():
+        tuning.log_gain.add_(0.1)
+    exported = tuning.export()
+    assert torch.equal(tuning(x), exported(x))
+    assert exported.deployment_bytes() == packed.deployment_bytes()
+    assert torch.equal(packed.scales, baseline["scales"])
+    assert not torch.equal(exported.scales, baseline["scales"])
+    for key, value in exported.deployment_state()["tensors"].items():
+        if key != "scales":
+            assert torch.equal(value, baseline[key])
+
+
+def test_joint_qat_has_strict_warm_and_export_forwards():
+    packed = PackedTernaryLinear(
+        torch.tensor([[0, 1, -1, 0, 1], [-1, 0, 0, 1, -1]]),
+        torch.tensor([[0.2, 0.4], [0.3, 0.1]]), group=3,
+        perm=torch.tensor([4, 2, 0, 3, 1]), salient_idx=torch.tensor([4]),
+        salient_val=torch.tensor([0.2]), bias=torch.tensor([0.1, -0.1]),
+    )
+    joint = TernaryV2JointQATLinear(packed, packed.visible_weight() + 0.13)
+    x = torch.ones(2, 5, dtype=torch.float16)
+    assert torch.equal(joint(x), packed(x))
+    joint(x).sum().backward()
+    assert joint.latent.grad[0, 0] != 0 and joint.latent.grad[0, 4] == 0
+    assert joint.log_gain.grad.abs().sum() > 0
+    with torch.no_grad():
+        joint.latent[0, 0] = 0.7
+        joint.log_gain.add_(0.1)
+    exported = joint.export()
+    assert torch.equal(joint(x), exported(x))
+    assert exported.deployment_bytes() == packed.deployment_bytes()
+    assert not torch.equal(exported.packed, packed.packed)
+    assert not torch.equal(exported.scales, packed.scales)
 
 
 class _TinyLM(nn.Module):

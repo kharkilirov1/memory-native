@@ -170,9 +170,11 @@ def itf_grid(Wg: torch.Tensor, *, iters: int = 3,
 
 def _solve_cholesky_triangular(L: torch.Tensor, b: torch.Tensor) -> torch.Tensor:
     """Solve L L^T s = b using two triangular solves, without potrs."""
-    y = torch.linalg.solve_triangular(L, b.unsqueeze(-1), upper=False)
-    return torch.linalg.solve_triangular(
-        L.transpose(-1, -2), y, upper=True).squeeze(-1)
+    vector_rhs = b.ndim == L.ndim - 1
+    rhs = b.unsqueeze(-1) if vector_rhs else b
+    y = torch.linalg.solve_triangular(L, rhs, upper=False)
+    solution = torch.linalg.solve_triangular(L.transpose(-1, -2), y, upper=True)
+    return solution.squeeze(-1) if vector_rhs else solution
 
 
 def _solve_spd_batch(A: torch.Tensor, b: torch.Tensor) -> torch.Tensor:

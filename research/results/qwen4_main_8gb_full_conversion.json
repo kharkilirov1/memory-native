@@ -1,0 +1,1 @@
+{"byte_cap":8000000000,"expected_groups":42,"model":"Qwen/Qwen4-35B-A3B","revision":"c93e56b88723044caa5fb44d752795e41f7a0cc8","routed_experts_including_mtp":10496,"status":"complete","verified_checkpoint_bytes":7740518298,"verified_groups":42,"verified_tensors":1005}
